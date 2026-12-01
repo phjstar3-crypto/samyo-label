@@ -109,6 +109,11 @@ button{cursor:pointer;border:0;background:none}
 .item .t{flex:1}
 .item .n{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .c{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.item .cs{font-size:12.5px;color:var(--sub);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.item .apply{height:24px;padding:0 9px;border-radius:7px;background:var(--blue-w);color:var(--blue);font-size:12.5px;font-weight:600}
+.item .apply:hover{background:#d6e8ff}
+.item.cur{background:linear-gradient(90deg,var(--blue-w),transparent 70%);border-radius:12px}
+.cfgnote{margin:8px 0 0;font-size:13px;color:var(--sub);line-height:1.5}
 .item .p{font-weight:600;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
 .del{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#b0b8c1;flex:none}
 .del:hover{background:var(--red-w);color:var(--red)}
@@ -277,7 +282,7 @@ body.office #bake{display:none}
 <div class="scrim" id="scrim"></div>
 <aside class="sheet" id="sheet" aria-label="라벨 설정" aria-hidden="true">
   <div class="sheet-h"><h2>라벨 설정</h2><button class="iconbtn" id="closeSet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-  <div class="sprev"><div class="stage"><div id="preview2"></div></div><div class="warn" id="warn2"></div></div>
+  <div class="sprev"><div class="stage"><div id="preview2"></div></div><div class="warn" id="warn2"></div><p class="cfgnote">여기서 바꾼 설정은 <b>앞으로 담는 라벨</b>에만 적용돼요. 이미 담은 라벨을 바꾸려면 목록에서 <b>지금 설정 적용</b>을 눌러 주세요. (라벨 크기 · 인쇄 위치는 모든 라벨에 같이 적용돼요)</p></div>
   <div class="sheet-b">
     <div class="sec-t">라벨 크기</div>
     <div class="sec">
@@ -289,7 +294,7 @@ body.office #bake{display:none}
     <div class="sec-t">글자</div>
     <div class="sec">
       <div class="r"><label for="showName">상품명 표시</label><span class="sw"><input type="checkbox" id="showName"><i></i></span></div>
-      <div class="r"><span class="lb">상품명 크기</span><span class="num"><input id="fn" type="number" step="0.5" inputmode="decimal"><span>pt</span></span></div>
+      <div class="r"><span class="lb">상품명 크기<small>긴 이름은 알아서 줄여서 다 넣어요</small></span><span class="num"><input id="fn" type="number" step="0.5" inputmode="decimal"><span>pt</span></span></div>
       <div class="r"><span class="lb">상품명 최대 줄</span><div class="seg" data-for="lines"><button data-v="1">1줄</button><button data-v="2">2줄</button><button data-v="3">3줄</button></div><input type="hidden" id="lines"></div>
       <div class="r"><span class="lb">가격 표기</span><div class="seg" data-for="pfmt"><button data-v="sym">₩1,000</button><button data-v="won">1,000원</button><button data-v="none">숨김</button></div><input type="hidden" id="pfmt"></div>
       <div class="r"><span class="lb">가격 위치</span><div class="seg" data-for="layout"><button data-v="line">숫자 옆</button><button data-v="top">상품명 아래</button></div><input type="hidden" id="layout"></div>
@@ -439,21 +444,60 @@ function bcHTML(code,price,autoH){
   if(!(bh>0))return `<div class="bc">${svg}</div>`;
   return `<div class="bc" style="flex:0 0 auto;height:${bh}mm">${svg}</div>`;
 }
-function autoBH(it,pr){
-  let used=0;const PT=0.3528;
-  if(cfg.showName&&it.name){
-    const lines=Math.min(cfg.lines,Math.max(1,Math.ceil(textW(it.name,PRF,700)*cfg.fn*PT*1.05/innerW())));
-    used+=lines*1.15*cfg.fn*PT+0.8;
+/* 상품명 자동 맞춤: 정한 크기(최대)에서 시작해, 정한 줄 수 안에 다 들어갈 때까지 글자를 줄여요 */
+const PTMM=0.3528,MINFS=3;
+function wrapName(name,fs,maxW){
+  const w=t=>textW(t,PRF,700)*fs*PTMM*1.04;
+  const toks=String(name).split(/(?<=[\s_\/,)])/);   // 띄어쓰기 · _ · / · , · ) 뒤에서 줄을 바꿔요
+  const out=[];let cur='';
+  for(let t of toks){
+    if(w((cur+t).trimEnd())<=maxW){cur+=t;continue}
+    if(cur.trim()){out.push(cur.trimEnd());cur=''}
+    t=t.replace(/^\s+/,'');
+    while(t&&w(t.trimEnd())>maxW){let k=t.length-1;while(k>1&&w(t.slice(0,k))>maxW)k--;out.push(t.slice(0,k));t=t.slice(k)}
+    cur=t;
   }
-  if(pr)used+=1.1*cfg.fp*PT+1;
+  if(cur.trim())out.push(cur.trimEnd());
+  return out;
+}
+const _fitC=new Map();
+function fitName(name){
+  const maxW=innerW()*0.97,key=[name,cfg.fn,cfg.lines,maxW].join('|');
+  if(_fitC.has(key))return _fitC.get(key);
+  let r=null;
+  for(let fs=cfg.fn;fs>=MINFS;fs=Math.round((fs-0.25)*100)/100){const L=wrapName(name,fs,maxW);if(L.length<=cfg.lines){r={fs,lines:L};break}}
+  if(!r){const L=wrapName(name,MINFS,maxW);r={fs:MINFS,lines:L.slice(0,cfg.lines),cut:L.length>cfg.lines}}
+  r.shrunk=r.fs<cfg.fn;
+  if(_fitC.size>2000)_fitC.clear();_fitC.set(key,r);return r;
+}
+function autoBH(it,pr){
+  let used=0;
+  if(cfg.showName&&it.name){const f=fitName(it.name);used+=f.lines.length*1.15*f.fs*PTMM+0.8}
+  if(pr)used+=1.1*cfg.fp*PTMM+1;
   return Math.max(4,(cfg.h-2*cfg.pad-used)*0.97);
 }
-function labelHTML(it){
+/* 라벨마다 따로 가지는 설정 (크기·인쇄 위치는 프린터 용지라서 모두 같이 써요) */
+const ITEMK=['fn','fp','lines','bh','bw','fd','pfmt','bstyle','layout','showName','showDigits'];
+const snap=()=>{const o={};for(const k of ITEMK)o[k]=cfg[k];return o};
+function withCfg(it,fn){
+  if(!it||!it.cfg)return fn();
+  const g=cfg;cfg=Object.assign({},g,it.cfg);
+  try{return fn()}finally{cfg=g}
+}
+function labelHTML(it){return withCfg(it,()=>{
   const pt=priceText(it.price);
-  const nm=cfg.showName&&it.name?`<div class="nm" style="font-size:${cfg.fn}pt;-webkit-line-clamp:${cfg.lines};max-height:${cfg.lines*1.15*cfg.fn}pt">${esc(it.name)}</div>`:'';
+  let nm='';
+  if(cfg.showName&&it.name){const f=fitName(it.name);nm=`<div class="nm" style="display:block;white-space:nowrap;font-size:${f.fs}pt">${f.lines.map((l,i)=>esc(l)+(f.cut&&i===f.lines.length-1?'…':'')).join('<br>')}</div>`}
   const pr=pt&&cfg.layout!=='line'?`<div class="pr" style="font-size:${cfg.fp}pt;margin:0.4mm 0 0.6mm">${esc(pt)}</div>`:'';
   return `<div class="label" style="${cfg.bh>0?'justify-content:center;':''}width:${cfg.w}mm;height:${cfg.h}mm;padding:${cfg.pad}mm;transform:translate(${cfg.ox}mm,${cfg.oy}mm)">${nm}${pr}${bcHTML(it.code,pt,autoBH(it,pr))}</div>`;
-}
+})}
+function cfgSummary(it){return withCfg(it,()=>{
+  const a=[];
+  a.push(cfg.pfmt==='none'?'가격 없음':cfg.layout==='line'?'가격 숫자 옆':'가격 상품명 아래');
+  if(!cfg.showName)a.push('상품명 없음');else a.push(`상품명 ${cfg.fn}pt · ${cfg.lines}줄`);
+  if(!cfg.showDigits)a.push('숫자 없음');
+  return a.join(' · ');
+})}
 
 /* ---------- 데이터 ---------- */
 function parseCSV(t){
@@ -537,19 +581,23 @@ renderData=function(){
 };
 
 /* ---------- 인쇄 목록 ---------- */
+// 담는 순간의 라벨 설정을 그 라벨에만 붙여 둬요. 나중에 설정을 바꿔도 이미 담은 라벨은 그대로예요
 function addItem(it,qty){
-  const ex=queue.find(x=>x.code===it.code);
-  if(ex)ex.qty+=qty;else queue.push({...it,qty});
+  const c=snap(),cj=JSON.stringify(c);
+  const ex=queue.find(x=>x.code===it.code&&JSON.stringify(x.cfg)===cj);
+  if(ex)ex.qty+=qty;else queue.push({...it,cfg:c,qty});
   store.set('queue',queue);renderQueue();
 }
+// 예전에 담아 둔 라벨(설정 없음)은 지금 설정을 붙여서 고정해요
+for(const x of queue)if(!x.cfg)x.cfg=snap();
 function total(){return queue.reduce((a,x)=>a+x.qty,0)}
 function renderQueue(){
   const ul=$('list');
   if(!queue.length){
     ul.innerHTML='<li class="empty"><b>아직 담긴 라벨이 없어요</b>위에서 상품을 찾아 담아 주세요</li>';
   }else ul.innerHTML=queue.map((x,i)=>`<li class="item" data-i="${i}">
-    <div class="t"><div class="n">${esc(x.name||'이름 없음')}</div><div class="c">${esc(x.code)}</div></div>
-    <span class="p">${esc(priceText(x.price)||'')}</span>
+    <div class="t"><div class="n">${esc(x.name||'이름 없음')}</div><div class="c">${esc(x.code)}</div><div class="cs">${esc(cfgSummary(x))}<button class="apply" type="button" title="지금 라벨 설정을 이 라벨에 적용해요">지금 설정 적용</button></div></div>
+    <span class="p">${esc(withCfg(x,()=>priceText(x.price))||'')}</span>
     <div class="step sm"><button data-d="-1" aria-label="줄이기">−</button><input class="q" type="number" min="1" value="${x.qty}" inputmode="numeric" aria-label="수량"><button data-d="1" aria-label="늘리기">+</button></div>
     <button class="del" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('');
   updateDock();
@@ -629,7 +677,11 @@ function commit(){
 let lastIt=null;
 function showPreview(it){
   it=it||picked||lastIt||queue[queue.length-1]||{code:'8801234567893',name:'고양이 엽서 세트',price:'6000'};
+  // 설정 창이 열려 있으면 '지금 설정'으로 보여줘요 (담은 라벨의 설정이 아니라)
+  if(document.body.classList.contains('set')&&it.cfg)it={...it,cfg:null};
   lastIt=it;
+  const qi=it.cfg?queue.indexOf(it):-1;
+  document.querySelectorAll('#list .item').forEach(li=>li.classList.toggle('cur',+li.dataset.i===qi));
   const pxW=cfg.w*3.78,pxH=cfg.h*3.78;
   const place=(id,maxW,maxH)=>{
     const c=$(id);fitNote='';c.innerHTML=labelHTML(it);
@@ -646,6 +698,9 @@ function showPreview(it){
   const fd=cfg.fd>0?cfg.fd:(cfg.layout==='line'?7:Math.round(bcW()/117*10/0.3528*2)/2);
   $('meta').innerHTML=[`${cfg.w} × ${cfg.h}mm`,`바코드 ${bcW().toFixed(1)}mm`,`표준 대비 ${pct}%`,cfg.showDigits?`숫자 ${fd}pt`:''].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
   const w=[];
+  const fit=withCfg(it,()=>cfg.showName&&it.name?fitName(it.name):null);
+  if(fit&&fit.cut)w.push('상품명이 너무 길어 가장 작은 글자로도 다 들어가지 않아요. 상품명 최대 줄을 늘려 주세요.');
+  else if(fit&&fit.shrunk)w.push(`긴 상품명이라 글자를 ${fit.fs}pt로 줄여서 다 넣었어요.`);
   if(over)w.push('라벨에 다 들어가지 않아요. 바코드 높이나 글자 크기를 줄여 주세요.');
   if(fitNote)w.push(fitNote);
   if(cfg.bw>innerW())w.push(`바코드 너비를 라벨 안쪽 폭 ${innerW()}mm로 맞췄어요.`);
@@ -783,6 +838,7 @@ $('mPrice').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 $('list').addEventListener('click',e=>{
   const li=e.target.closest('.item');if(!li)return;const i=+li.dataset.i;
   if(e.target.closest('.del')){const [x]=queue.splice(i,1);store.set('queue',queue);renderQueue();say(`${x.name||x.code}을(를) 뺐어요`);return}
+  if(e.target.closest('.apply')){const x=queue[i];x.cfg=snap();store.set('queue',queue);renderQueue();showPreview(x);say(`${x.name||x.code} 라벨에 지금 설정을 적용했어요`);return}
   const d=+(e.target.dataset.d||0);
   if(d){queue[i].qty=Math.max(1,queue[i].qty+d);store.set('queue',queue);li.querySelector('.q').value=queue[i].qty;updateDock()}
   else if(!e.target.closest('input,button'))showPreview(queue[i]);
