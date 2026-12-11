@@ -14,8 +14,8 @@ COLOUR 흰 카드 + 옅은 회색 바탕 + 파란 한 가지 강조색.
 TYPE   Pretendard, 큰 제목과 넉넉한 행간. LAYOUT 왼쪽 작업 / 오른쪽 미리보기 / 아래 고정 인쇄 버튼.
 */
 :root{
-  --bg:#f5eee9;--card:#fff;--ink:#1f2a36;--sub:#4e5968;--mute:#8b95a1;--line:#eadcd3;--fill:#f2e8e2;
-  --blue:#1e4d76;--blue-d:#163a5a;--blue-w:#e1e9f1;--red:#b92d37;--red-w:#f8e4e5;--green:#03b26c;
+  --bg:#f4f3f1;--card:#fff;--ink:#1b2533;--sub:#4a5565;--mute:#8a919b;--line:#e7e5e2;--fill:#f2f1ef;
+  --blue:#1e4d76;--blue-d:#163a5a;--blue-w:#e9f0f6;--red:#b92f38;--red-w:#fbeced;--green:#03b26c;
   --r:20px;--r-s:14px;--sh:0 1px 3px rgba(0,27,55,.04),0 6px 20px rgba(0,27,55,.05);
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -27,7 +27,7 @@ button{cursor:pointer;border:0;background:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 /* 상단 */
-.top{position:sticky;top:0;z-index:20;background:rgba(245,238,233,.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px)}
+.top{position:sticky;top:0;z-index:20;background:rgba(244,243,241,.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px)}
 .top-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:12px;padding:14px 20px}
 .top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--sub);font-size:14px;font-weight:500;box-shadow:var(--sh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
@@ -111,7 +111,7 @@ button{cursor:pointer;border:0;background:none}
 .item .c{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .item .cs{font-size:12.5px;color:var(--sub);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
 .item .apply{height:24px;padding:0 9px;border-radius:7px;background:var(--blue-w);color:var(--blue);font-size:12.5px;font-weight:600}
-.item .apply:hover{background:#cfdceb}
+.item .apply:hover{background:#d6e3ee}
 .item.cur{background:linear-gradient(90deg,var(--blue-w),transparent 70%);border-radius:12px}
 .cfgnote{margin:8px 0 0;font-size:13px;color:var(--sub);line-height:1.5}
 .item .p{font-weight:600;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -134,11 +134,11 @@ button{cursor:pointer;border:0;background:none}
 .side .btn{width:100%;margin-top:14px}
 
 /* 하단 고정 */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(245,238,233,0),var(--bg) 30%)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(244,243,241,0),var(--bg) 30%)}
 .dock-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 10px 10px 22px;box-shadow:0 8px 30px rgba(0,27,55,.14)}
 .dock .sum{flex:1;font-size:15px;color:var(--sub)}
 .dock .sum b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
-.dock .btn.pri{height:54px;padding:0 28px;font-size:17px;border-radius:16px}
+.dock .btn.pri{height:54px;padding:0 28px;font-size:17px;border-radius:16px}#printBtn{background:var(--red)}#printBtn:hover{background:#9c252e}
 
 /* 토스트 */
 #toast{position:fixed;left:50%;bottom:104px;z-index:60;transform:translate(-50%,16px);opacity:0;pointer-events:none;max-width:min(560px,calc(100vw - 32px));background:rgba(25,31,40,.94);color:#fff;padding:13px 20px;border-radius:14px;font-size:15px;font-weight:500;transition:opacity .2s,transform .2s;text-align:center}
