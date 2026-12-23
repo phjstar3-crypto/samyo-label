@@ -294,9 +294,11 @@ body.office #bake{display:none}
     <div class="sec-t">글자</div>
     <div class="sec">
       <div class="r"><label for="showName">상품명 표시</label><span class="sw"><input type="checkbox" id="showName"><i></i></span></div>
+      <div class="r" id="langRow"><span class="lb">상품명 언어<small>영문 이름이 없는 상품은 한글로 나와요</small></span><div class="seg" data-for="lang"><button data-v="ko">한글</button><button data-v="en">영문</button></div><input type="hidden" id="lang"></div>
       <div class="r"><span class="lb">상품명 크기<small>긴 이름은 알아서 줄여서 다 넣어요</small></span><span class="num"><input id="fn" type="number" step="0.5" inputmode="decimal"><span>pt</span></span></div>
       <div class="r"><span class="lb">상품명 최대 줄</span><div class="seg" data-for="lines"><button data-v="1">1줄</button><button data-v="2">2줄</button><button data-v="3">3줄</button></div><input type="hidden" id="lines"></div>
-      <div class="r"><span class="lb">가격 표기</span><div class="seg" data-for="pfmt"><button data-v="sym">₩1,000</button><button data-v="won">1,000원</button><button data-v="none">숨김</button></div><input type="hidden" id="pfmt"></div>
+      <div class="r" style="flex-wrap:wrap"><span class="lb" style="flex:1 0 auto">가격 표기</span><div class="seg" data-for="pfmt"><button data-v="sym">₩1,000</button><button data-v="won">1,000원</button><button data-v="usd">$1.00</button><button data-v="none">숨김</button></div><input type="hidden" id="pfmt"></div>
+      <div class="r" id="rateRow"><span class="lb">1달러 환율<small>시트의 판매가($)가 빈 상품만 이 환율로 계산해요</small></span><span class="num"><input id="rate" type="number" min="1" step="1" inputmode="numeric"><span>원</span></span></div>
       <div class="r"><span class="lb">가격 위치</span><div class="seg" data-for="layout"><button data-v="line">숫자 옆</button><button data-v="top">상품명 아래</button></div><input type="hidden" id="layout"></div>
       <div class="r"><span class="lb">가격 크기</span><span class="num"><input id="fp" type="number" step="0.5" inputmode="decimal"><span>pt</span></span></div>
     </div>
@@ -337,6 +339,8 @@ body.office #bake{display:none}
         <div class="r"><label for="cB">바코드 열</label><select id="cB" class="sel"></select></div>
         <div class="r"><label for="cN">상품명 열</label><select id="cN" class="sel"></select></div>
         <div class="r"><label for="cP">가격 열</label><select id="cP" class="sel"></select></div>
+        <div class="r"><label for="cE">영문 상품명 열</label><select id="cE" class="sel"></select></div>
+        <div class="r"><label for="cU">달러 가격 열</label><select id="cU" class="sel"></select></div>
       </div>
       <div class="blk"><label class="file" for="csvFile">CSV 파일로 불러오기</label><input id="csvFile" type="file" accept=".csv,text/csv" class="file" style="display:block;margin-top:8px"></div>
     </div>
@@ -362,7 +366,7 @@ const $=id=>document.getElementById(id);
 const store={get(k,d){try{const v=localStorage.getItem('bcl_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('bcl_'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const DEF={w:40,h:20,pad:0,ox:0,oy:0,fn:8,fp:6,lines:1,bh:12,bw:0,fd:6,pfmt:'sym',bstyle:'rect',layout:'line',showName:true,showDigits:true};
+const DEF={w:40,h:20,pad:0,ox:0,oy:0,fn:8,fp:6,lines:1,bh:12,bw:0,fd:6,pfmt:'sym',bstyle:'rect',layout:'line',showName:true,showDigits:true,lang:'ko',rate:1380};
 let cfg=Object.assign({},DEF,BAKED&&BAKED.cfg||{},store.get('cfg',{}));
 let data=store.get('data',null)||(BAKED&&BAKED.data)||null;
 let queue=store.get('queue',[]);
@@ -427,8 +431,21 @@ function eanSVG(code,digits,T,fs,line){
 
 /* ---------- 라벨 ---------- */
 const won=n=>Number(n).toLocaleString('ko-KR');
-function priceText(p){
-  const n=String(p??'').replace(/[^\d.-]/g,'');
+const numOf=v=>{const n=parseFloat(String(v??'').replace(/[^\d.-]/g,''));return n>0?n:0};
+// 상품 시트의 한 줄 → 라벨에 쓰는 값
+const cell=(r,k)=>String(r[data.map[k]]??'').trim();
+const rowItem=(r,code)=>({code,name:cell(r,'n'),price:cell(r,'p'),nameEn:cell(r,'e'),usd:cell(r,'u')});
+// 예전에 담은 라벨에는 영문 이름 · 달러 가격이 없어서 상품 목록에서 찾아요
+function extra(it,k,m){if(it[k]!==undefined)return it[k];const r=IDX.get(it.code);return r?cell(r,m):''}
+const nameOf=it=>cfg.lang==='en'&&extra(it,'nameEn','e')||it.name;
+function usdText(it){
+  let n=numOf(extra(it,'usd','u'));
+  if(!n)n=Math.round(numOf(it.price)/(cfg.rate>0?cfg.rate:DEF.rate)*10)/10;   // 도매몰과 같이 소수점 1자리에서 반올림
+  return n?'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'';
+}
+function priceText(it){
+  if(cfg.pfmt==='usd')return usdText(it);
+  const n=String(it.price??'').replace(/[^\d.-]/g,'');
   if(cfg.pfmt==='none'||n===''||+n===0)return '';   // 판매가가 비었거나 0이면 가격을 찍지 않아요
   return cfg.pfmt==='sym'?'₩'+won(n):won(n)+'원';
 }
@@ -472,12 +489,12 @@ function fitName(name){
 }
 function autoBH(it,pr){
   let used=0;
-  if(cfg.showName&&it.name){const f=fitName(it.name);used+=f.lines.length*1.15*f.fs*PTMM+0.8}
+  if(cfg.showName&&nameOf(it)){const f=fitName(nameOf(it));used+=f.lines.length*1.15*f.fs*PTMM+0.8}
   if(pr)used+=1.1*cfg.fp*PTMM+1;
   return Math.max(4,(cfg.h-2*cfg.pad-used)*0.97);
 }
 /* 라벨마다 따로 가지는 설정 (크기·인쇄 위치는 프린터 용지라서 모두 같이 써요) */
-const ITEMK=['fn','fp','lines','bh','bw','fd','pfmt','bstyle','layout','showName','showDigits'];
+const ITEMK=['fn','fp','lines','bh','bw','fd','pfmt','bstyle','layout','showName','showDigits','lang','rate'];
 const snap=()=>{const o={};for(const k of ITEMK)o[k]=cfg[k];return o};
 function withCfg(it,fn){
   if(!it||!it.cfg)return fn();
@@ -485,16 +502,16 @@ function withCfg(it,fn){
   try{return fn()}finally{cfg=g}
 }
 function labelHTML(it){return withCfg(it,()=>{
-  const pt=priceText(it.price);
+  const pt=priceText(it);
   let nm='';
-  if(cfg.showName&&it.name){const f=fitName(it.name);nm=`<div class="nm" style="display:block;white-space:nowrap;font-size:${f.fs}pt">${f.lines.map((l,i)=>esc(l)+(f.cut&&i===f.lines.length-1?'…':'')).join('<br>')}</div>`}
+  if(cfg.showName&&nameOf(it)){const f=fitName(nameOf(it));nm=`<div class="nm" style="display:block;overflow:visible;white-space:nowrap;font-size:${f.fs}pt">${f.lines.map((l,i)=>esc(l)+(f.cut&&i===f.lines.length-1?'…':'')).join('<br>')}</div>`}
   const pr=pt&&cfg.layout!=='line'?`<div class="pr" style="font-size:${cfg.fp}pt;margin:0.4mm 0 0.6mm">${esc(pt)}</div>`:'';
   return `<div class="label" style="${cfg.bh>0?'justify-content:center;':''}width:${cfg.w}mm;height:${cfg.h}mm;padding:${cfg.pad}mm;transform:translate(${cfg.ox}mm,${cfg.oy}mm)">${nm}${pr}${bcHTML(it.code,pt,autoBH(it,pr))}</div>`;
 })}
 function cfgSummary(it){return withCfg(it,()=>{
   const a=[];
   a.push(cfg.pfmt==='none'?'가격 없음':cfg.layout==='line'?'가격 숫자 옆':'가격 상품명 아래');
-  if(!cfg.showName)a.push('상품명 없음');else a.push(`상품명 ${cfg.fn}pt · ${cfg.lines}줄`);
+  if(!cfg.showName)a.push('상품명 없음');else a.push(`${cfg.lang==='en'?(extra(it,'nameEn','e')?'영문 상품명':'영문 이름 없음(한글)'):'상품명'} ${cfg.fn}pt · ${cfg.lines}줄`);
   if(!cfg.showDigits)a.push('숫자 없음');
   return a.join(' · ');
 })}
@@ -518,7 +535,9 @@ function guess(headers,re,fb){const i=headers.findIndex(h=>re.test(h.replace(/\s
 function setData(rows,src){
   if(rows.length<2)throw new Error('데이터가 비어 있어요');
   const headers=rows[0].map(h=>h.trim());
-  const map={b:guess(headers,/바코드|barcode|ean|코드/i,0),n:guess(headers,/상품명|품명|제품명|name|상품/i,1),p:guess(headers,/판매가|소비자가|가격|단가|price/i,2)};
+  const EN=/영문|영어|english/i,US=/\$|달러|usd/i;
+  const e=guess(headers,EN,-1),u=guess(headers,US,-1),rest=headers.map((h,i)=>i===e||i===u?'':h);   // 영문 · 달러 열을 상품명 · 가격으로 잘못 고르지 않게
+  const map={b:guess(rest,/바코드|barcode|ean|코드/i,0),n:guess(rest,/상품명|품명|제품명|name|상품/i,1),p:guess(rest,/판매가|소비자가|가격|단가|price/i,2),e,u};
   data={headers,rows:rows.slice(1),map,src,at:Date.now()};
   store.set('data',data);renderData();
 }
@@ -559,6 +578,7 @@ function renderData(){
   $('dataStatus').textContent=`${d.src} · 상품 ${d.rows.length}개 · ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`;
   const opts=d.headers.map((h,i)=>`<option value="${i}">${esc(h||('열 '+(i+1)))}</option>`).join('');
   for(const [id,k] of [['cB','b'],['cN','n'],['cP','p']]){$(id).innerHTML=opts;$(id).value=d.map[k]}
+  for(const [id,k] of [['cE','e'],['cU','u']]){$(id).innerHTML='<option value="-1">없음</option>'+opts;$(id).value=d.map[k]??-1}
   $('colmap').style.display='grid';
 }
 
@@ -589,7 +609,7 @@ function addItem(it,qty){
   store.set('queue',queue);renderQueue();
 }
 // 예전에 담아 둔 라벨(설정 없음)은 지금 설정을 붙여서 고정해요
-for(const x of queue)if(!x.cfg)x.cfg=snap();
+for(const x of queue){const c=x.cfg?Object.assign({lang:'ko',rate:DEF.rate},x.cfg):cfg,o={};for(const k of ITEMK)o[k]=c[k];x.cfg=o}
 function total(){return queue.reduce((a,x)=>a+x.qty,0)}
 function renderQueue(){
   const ul=$('list');
@@ -597,7 +617,7 @@ function renderQueue(){
     ul.innerHTML='<li class="empty"><b>아직 담긴 라벨이 없어요</b>위에서 상품을 찾아 담아 주세요</li>';
   }else ul.innerHTML=queue.map((x,i)=>`<li class="item" data-i="${i}">
     <div class="t"><div class="n">${esc(x.name||'이름 없음')}</div><div class="c">${esc(x.code)}</div><div class="cs">${esc(cfgSummary(x))}<button class="apply" type="button" title="지금 라벨 설정을 이 라벨에 적용해요">지금 설정 적용</button></div></div>
-    <span class="p">${esc(withCfg(x,()=>priceText(x.price))||'')}</span>
+    <span class="p">${esc(withCfg(x,()=>priceText(x))||'')}</span>
     <div class="step sm"><button data-d="-1" aria-label="줄이기">−</button><input class="q" type="number" min="1" value="${x.qty}" inputmode="numeric" aria-label="수량"><button data-d="1" aria-label="늘리기">+</button></div>
     <button class="del" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('');
   updateDock();
@@ -612,26 +632,45 @@ function updateDock(){
 
 /* ---------- 검색 ---------- */
 let hits=[],hi=-1,picked=null;
-const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+// 띄어쓰기 · _ · - · 괄호 같은 기호는 없는 것으로 보고 글자와 숫자만 비교해요
+const norm=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
+const words=q=>String(q||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 function items(){
-  return data.rows.map(r=>{const c=normEAN(r[data.map.b]);return {code:c.ok?c.code:null,raw:String(r[data.map.b]||'').replace(/\D/g,''),name:String(r[data.map.n]||'').trim(),price:String(r[data.map.p]||'').trim()}}).filter(x=>x.name||x.code);
+  return data.rows.map(r=>{const c=normEAN(r[data.map.b]);return {code:c.ok?c.code:null,raw:String(r[data.map.b]||'').replace(/\D/g,''),...rowItem(r,c.ok?c.code:null)}}).filter(x=>x.name||x.code);
 }
 function hl(name,q){
-  const i=q?name.toLowerCase().indexOf(q.toLowerCase()):-1;
-  return i<0?esc(name):esc(name.slice(0,i))+'<mark>'+esc(name.slice(i,i+q.length))+'</mark>'+esc(name.slice(i+q.length));
+  // 기호를 뺀 글자의 원래 자리를 기억해 두고, 찾은 글자만 칠해요
+  const at=[];let s='';
+  for(let i=0;i<name.length;i++){const c=norm(name[i]);if(c.length===1){s+=c;at.push(i)}}
+  const on=new Set(),nq=norm(q),j=nq?s.indexOf(nq):-1;
+  if(j>=0)for(let i=at[j];i<=at[j+nq.length-1];i++)on.add(i);
+  else for(const w of words(q)){const k=s.indexOf(w);if(k>=0)for(let i=at[k];i<=at[k+w.length-1];i++)on.add(i)}
+  let h='';
+  for(let i=0;i<name.length;){let k=i;const m=on.has(i);while(k<name.length&&on.has(k)===m)k++;const t=esc(name.slice(i,k));h+=m?'<mark>'+t+'</mark>':t;i=k}
+  return h;
+}
+// 상품명에 적은 단어가 모두 들어 있으면 찾아요 (순서는 달라도 돼요). 붙여 쓴 것이 그대로 맞으면 위에 보여요
+function rank(name,nq,ws){
+  const s=norm(name);if(!nq||!s)return -1;
+  const i=s.indexOf(nq);if(i>=0)return i;
+  return ws.every(w=>s.includes(w))?1000+s.indexOf(ws[0]):-1;
 }
 function doSearch(){
   const q=$('search').value.trim();
   $('field').classList.toggle('has',!!q);
   if(!q){closeRes();return}
-  const nq=norm(q),dq=q.replace(/\D/g,'');
-  hits=items().filter(x=>norm(x.name).includes(nq)||(dq.length>=3&&dq===q.replace(/\s/g,'')&&x.raw.includes(dq)))
-    .sort((a,b)=>{const ia=norm(a.name).indexOf(nq),ib=norm(b.name).indexOf(nq);return (ia<0?99:ia)-(ib<0?99:ib)}).slice(0,30);
+  const nq=norm(q),ws=words(q),dq=q.replace(/\D/g,'');
+  hits=items().map(x=>{
+    let k=rank(x.name,nq,ws);
+    if(k<0){const e=rank(x.nameEn,nq,ws);if(e>=0)k=2000+e}
+    if(k<0&&dq.length>=3&&dq===q.replace(/\s/g,'')&&x.raw.includes(dq))k=5000;
+    return [k,x];
+  }).filter(a=>a[0]>=0).sort((a,b)=>a[0]-b[0]).slice(0,30).map(a=>a[1]);
   hi=hits.length?0:-1;renderRes(q);
 }
 function renderRes(q){
   const r=$('results');
-  r.innerHTML=hits.length?hits.map((x,i)=>`<div class="opt${i===hi?' on':''}" role="option" data-i="${i}"><div class="t"><div class="n">${hl(x.name||'이름 없음',q)}</div><div class="c">${esc(x.code||x.raw+' · 바코드 확인 필요')}</div></div><span class="p">${esc(priceText(x.price))}</span></div>`).join('')
+  r.innerHTML=hits.length?hits.map((x,i)=>`<div class="opt${i===hi?' on':''}" role="option" data-i="${i}"><div class="t"><div class="n">${hl(x.name||'이름 없음',q)}</div><div class="c">${esc(x.code||x.raw+' · 바코드 확인 필요')}${x.nameEn?' · '+hl(x.nameEn,q):''}</div></div><span class="p">${esc(priceText(x))}</span></div>`).join('')
     :`<div class="opt none">‘${esc(q)}’에 맞는 상품이 없어요</div>`;
   r.classList.add('open');$('search').setAttribute('aria-expanded','true');
   const on=r.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
@@ -643,7 +682,7 @@ function pick(x){
   if(!x.code){say(`‘${x.name}’의 바코드가 올바르지 않아요. 시트를 확인해 주세요.`,'err');return}
   picked=x;hidePanels();
   $('pickName').textContent=x.name||'이름 없음';
-  $('pickSub').textContent=[priceText(x.price),x.code].filter(Boolean).join(' · ');
+  $('pickSub').textContent=[priceText(x),x.code].filter(Boolean).join(' · ');
   $('pick').classList.add('show');$('sqty').value=1;
   showPreview(x);$('sqty').focus();$('sqty').select();
 }
@@ -655,7 +694,7 @@ function enterSearch(){
     const n=normEAN(digits);
     if(!n.ok){say(n.why,'err');return}
     const r=IDX.get(n.code);
-    if(r){pick({code:n.code,name:String(r[data.map.n]||'').trim(),price:String(r[data.map.p]||'').trim()});return}
+    if(r){pick(rowItem(r,n.code));return}
     closeRes();hidePanels();picked=null;
     $('mCode').textContent=n.code;$('manual').dataset.code=n.code;$('manual').classList.add('show');
     $('mName').value='';$('mPrice').value='';$('mName').focus();return;
@@ -668,7 +707,7 @@ function resetSearch(){
 function commit(){
   if(!picked){enterSearch();return}
   const qty=Math.max(1,parseInt($('sqty').value)||1);
-  addItem({code:picked.code,name:picked.name,price:picked.price},qty);
+  addItem({code:picked.code,name:picked.name,price:picked.price,nameEn:picked.nameEn,usd:picked.usd},qty);
   say(`${picked.name||picked.code} ${qty}장을 담았어요`);
   resetSearch();
 }
@@ -676,7 +715,7 @@ function commit(){
 /* ---------- 미리보기 ---------- */
 let lastIt=null;
 function showPreview(it){
-  it=it||picked||lastIt||queue[queue.length-1]||{code:'8801234567893',name:'고양이 엽서 세트',price:'6000'};
+  it=it||picked||lastIt||queue[queue.length-1]||{code:'8801234567893',name:'고양이 엽서 세트',price:'6000',nameEn:'Cat Postcard Set'};
   // 설정 창이 열려 있으면 '지금 설정'으로 보여줘요 (담은 라벨의 설정이 아니라)
   if(document.body.classList.contains('set')&&it.cfg)it={...it,cfg:null};
   lastIt=it;
@@ -698,9 +737,10 @@ function showPreview(it){
   const fd=cfg.fd>0?cfg.fd:(cfg.layout==='line'?7:Math.round(bcW()/117*10/0.3528*2)/2);
   $('meta').innerHTML=[`${cfg.w} × ${cfg.h}mm`,`바코드 ${bcW().toFixed(1)}mm`,`표준 대비 ${pct}%`,cfg.showDigits?`숫자 ${fd}pt`:''].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('');
   const w=[];
-  const fit=withCfg(it,()=>cfg.showName&&it.name?fitName(it.name):null);
+  const fit=withCfg(it,()=>cfg.showName&&nameOf(it)?fitName(nameOf(it)):null);
+  if(withCfg(it,()=>cfg.showName&&cfg.lang==='en'&&!extra(it,'nameEn','e')))w.push('이 상품은 영문 이름이 없어서 한글로 나와요. 상품 시트의 상품명(영문) 칸을 채워 주세요.');
   if(fit&&fit.cut)w.push('상품명이 너무 길어 가장 작은 글자로도 다 들어가지 않아요. 상품명 최대 줄을 늘려 주세요.');
-  else if(fit&&fit.shrunk)w.push(`긴 상품명이라 글자를 ${fit.fs}pt로 줄여서 다 넣었어요.`);
+  else if(fit&&fit.shrunk)w.push(`긴 상품명이라 글자를 ${fit.fs}pt로 줄여서 다 넣었어요.${fit.fs<5?' 글자가 작으면 상품명 최대 줄을 늘려 보세요.':''}`);
   if(over)w.push('라벨에 다 들어가지 않아요. 바코드 높이나 글자 크기를 줄여 주세요.');
   if(fitNote)w.push(fitNote);
   if(cfg.bw>innerW())w.push(`바코드 너비를 라벨 안쪽 폭 ${innerW()}mm로 맞췄어요.`);
@@ -762,8 +802,8 @@ function printItems(list){
 }
 
 /* ---------- 설정 ---------- */
-const NUMS=['w','h','pad','ox','oy','fn','fp','bh','bw','fd'];
-const SEGS=['lines','pfmt','layout','bstyle'];
+const NUMS=['w','h','pad','ox','oy','fn','fp','bh','bw','fd','rate'];
+const SEGS=['lines','pfmt','layout','bstyle','lang'];
 function loadCfgUI(){
   for(const k of NUMS)$(k).value=cfg[k];
   for(const k of SEGS)$(k).value=cfg[k];
@@ -774,6 +814,8 @@ function syncUI(){
   document.querySelectorAll('.seg').forEach(s=>{const v=String($(s.dataset.for).value);s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))});
   const cur=`${cfg.w}x${cfg.h}`;
   $('presets').innerHTML=PRESETS.map(p=>`<button data-p="${p}" class="${p===cur?'on':''}">${p.replace('x',' × ')}</button>`).join('')+(PRESETS.includes(cur)?'':`<button class="on" disabled>${cfg.w} × ${cfg.h}</button>`);
+  $('langRow').style.display=cfg.showName?'':'none';   // 상품명을 켰을 때만 언어를 골라요
+  $('rateRow').style.display=cfg.pfmt==='usd'?'':'none';
   const line=cfg.layout==='line';
   document.querySelector('.seg[data-for=bstyle]').classList.toggle('dis',line);
   $('bstyleNote').textContent=line?'가격이 숫자 옆이면 직사각형만 돼요':'';
@@ -783,6 +825,7 @@ function saveCfg(){
   cfg.w=Math.max(10,cfg.w);cfg.h=Math.max(8,cfg.h);
   cfg.bh=Math.max(0,cfg.bh);cfg.bw=Math.max(0,cfg.bw);cfg.fd=Math.max(0,cfg.fd);cfg.pad=Math.max(0,cfg.pad);
   cfg.lines=+$('lines').value||1;cfg.pfmt=$('pfmt').value;cfg.layout=$('layout').value;cfg.bstyle=$('bstyle').value;
+  cfg.lang=$('lang').value==='en'?'en':'ko';if(!(cfg.rate>0))cfg.rate=DEF.rate;
   cfg.showName=$('showName').checked;cfg.showDigits=$('showDigits').checked;
   store.set('cfg',cfg);syncUI();renderQueue();showPreview();
 }
@@ -829,7 +872,7 @@ $('pick').querySelector('.step').addEventListener('click',e=>{const d=+e.target.
 $('sprint').addEventListener('click',commit);
 $('mAdd').addEventListener('click',()=>{
   const code=$('manual').dataset.code;if(!code)return;
-  const it={code,name:$('mName').value.trim(),price:$('mPrice').value.trim()};
+  const it={code,name:$('mName').value.trim(),price:$('mPrice').value.trim(),nameEn:'',usd:''};
   addItem(it,1);say(`${it.name||code} 1장을 담았어요`);showPreview(it);resetSearch();
 });
 $('mName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mPrice').focus()}});
@@ -877,7 +920,7 @@ $('csvFile').addEventListener('change',async e=>{
   if(t.includes('?')){const b=await f.arrayBuffer();t=new TextDecoder('euc-kr').decode(b)}
   try{setData(parseCSV(t),f.name);say(`상품 ${data.rows.length}개를 불러왔어요`)}catch(err){say(err.message,'err')}
 });
-for(const [id,k] of [['cB','b'],['cN','n'],['cP','p']])$(id).addEventListener('change',()=>{data.map[k]=+$(id).value;store.set('data',data);IDX=index()});
+for(const [id,k] of [['cB','b'],['cN','n'],['cP','p'],['cE','e'],['cU','u']])$(id).addEventListener('change',()=>{data.map[k]=+$(id).value;store.set('data',data);IDX=index()});
 window.addEventListener('resize',()=>showPreview());
 
 /* ---------- 시작 ---------- */
@@ -887,7 +930,7 @@ function fromOffice(quiet){
   if(!INV)return false;
   let rows=[];try{rows=INV.rows()||[]}catch(e){}
   if(!rows.length)return false;
-  data={headers:['바코드','상품명','판매가'],rows,map:{b:0,n:1,p:2},src:'재고 현황판',at:Date.now()};
+  data={headers:['바코드','상품명','판매가','상품명(영문)','판매가($)'],rows,map:{b:0,n:1,p:2,e:3,u:4},src:'재고 현황판',at:Date.now()};
   renderData();if(!quiet)say(`재고 현황판 상품 ${rows.length}개를 불러왔어요`);return true;
 }
 window.samyoRefresh=()=>{if(data&&data.src==='재고 현황판'||!data||data.src==='예시 데이터')fromOffice(true)};
