@@ -28,7 +28,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* 상단 */
 .top{position:sticky;top:0;z-index:20;background:rgba(244,243,241,.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px)}
-.top-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:12px;padding:14px 20px}
+.top-in{max-width:1480px;margin:auto;display:flex;align-items:center;gap:12px;padding:14px 20px}
 .top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.02em;flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--card);color:var(--sub);font-size:14px;font-weight:500;box-shadow:var(--sh);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
 .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
@@ -38,7 +38,7 @@ button{cursor:pointer;border:0;background:none}
 .iconbtn svg{width:22px;height:22px}
 
 /* 레이아웃 */
-.wrap{max-width:1120px;margin:auto;padding:8px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.wrap{max-width:1480px;margin:auto;padding:8px 20px 24px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:24px}
 .card+.card{margin-top:16px}
@@ -55,16 +55,57 @@ button{cursor:pointer;border:0;background:none}
 .clearx{width:28px;height:28px;border-radius:50%;display:none;place-items:center;background:#d1d6db;color:#fff;flex:none}
 .clearx svg{width:14px;height:14px;color:#fff}
 .field.has .clearx{display:grid}
-#results{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:10;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,27,55,.16);max-height:360px;overflow:auto;padding:6px}
-#results.open{display:block}
-.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;cursor:pointer}
-.opt.on{background:var(--fill)}
-.opt .t{flex:1}
-.opt .n{font-weight:600;font-size:16px}
-.opt .c{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-.opt .p{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-.opt mark{background:none;color:var(--blue)}
-.opt.none{cursor:default;color:var(--mute);justify-content:center;padding:18px}
+/* 찾기 칸 (도매몰처럼 위에 붙어 있어요): 검색 · 국가 · 카테고리 */
+.finder{position:sticky;top:67px;z-index:15;background:var(--bg);margin:0 -8px;padding:4px 8px 8px}
+.frow{display:flex;gap:10px}
+.frow .search{flex:1}
+.finder .field{background:#fff;height:52px;box-shadow:var(--sh)}
+.finder .field:focus-within{box-shadow:0 0 0 2px var(--blue) inset}
+.finder .field input{font-size:16px}
+.nat{display:flex;align-items:center;gap:8px;height:52px;padding:0 6px 0 16px;border-radius:16px;background:#fff;box-shadow:var(--sh);flex:none;color:var(--sub);font-size:14px;font-weight:600}
+.nat select{height:40px;border:0;background:none;outline-offset:0;font-weight:700;color:var(--ink);font-size:15px;cursor:pointer;max-width:170px}
+.nat.on{background:var(--blue);color:rgba(255,255,255,.75)}.nat.on select{color:#fff}.nat.on option{color:var(--ink)}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cats button{height:36px;padding:0 14px;border-radius:999px;background:#fff;color:var(--sub);font-size:14px;font-weight:500;box-shadow:0 1px 2px rgba(0,27,55,.05);white-space:nowrap;flex:none}
+.cats button:hover{color:var(--ink)}
+.cats button .n{margin-left:5px;color:#a9afb7;font-weight:400}
+.cats button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.cats button[aria-pressed="true"] .n{color:rgba(255,255,255,.6)}
+.new{display:inline-block;margin-left:6px;padding:3px 6px;border-radius:999px;background:var(--red);color:#fff;font-size:10px;line-height:1;font-weight:800;letter-spacing:.04em}
+.cnt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:10px 2px 0;font-size:13px;color:var(--mute)}
+.cnt button{height:28px;padding:0 11px;border-radius:8px;background:var(--blue-w);color:var(--blue);font-weight:600;font-size:13px}
+/* 상품 카드 */
+.grp{margin:10px 0 28px}
+.grp h2{margin:0 2px 12px;font-size:18px;font-weight:700;letter-spacing:-.02em}
+.grp h2 span:not(.new){color:var(--mute);font-weight:500;font-size:15px;margin-left:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.pc{position:relative;display:flex;flex-direction:column;background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--sh);content-visibility:auto;contain-intrinsic-size:auto 320px}
+.pc.in{box-shadow:0 0 0 2px var(--red),var(--sh)}
+.pc.hi{box-shadow:0 0 0 2px var(--blue),var(--sh)}
+.pc .ph{position:relative;display:block;width:100%;aspect-ratio:1;background:#fff;flex:none}
+.pc .ph::after{content:"🐾";position:absolute;inset:0;display:grid;place-items:center;font-size:32px;opacity:.16}
+.pc .ph img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:contain;background:#fff}
+.pc .bd{padding:10px 14px 4px;flex:1}
+.pc .px{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc .nm2{font-size:14px;font-weight:600;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.pc mark{background:none;color:var(--blue)}
+.pc .cd{margin-top:3px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pc .cd.no{color:#b35c00}
+.pc .pp{margin-top:2px;font-size:15px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.pc .tagn{position:absolute;top:10px;right:10px;z-index:2;margin:0;font-size:11px;padding:5px 9px;box-shadow:0 0 0 2px #fff}
+.pc .tagd{position:absolute;top:0;left:0;z-index:2;padding:5px 11px;border-bottom-right-radius:12px;background:#e9ebee;color:var(--sub);font-size:11.5px;font-weight:700}
+.pq{display:flex;align-items:center;height:38px;margin:6px 12px 12px;border-radius:10px;background:var(--fill);overflow:hidden}
+.pq button{width:40px;height:100%;font-size:19px;color:var(--sub);flex:none}
+.pq button:hover{background:#e6e8eb}
+.pq button:disabled{opacity:.35;pointer-events:none}
+.pq input{flex:1;height:100%;border:0;background:none;text-align:center;font-weight:700;outline:none;-moz-appearance:textfield;font-variant-numeric:tabular-nums}
+.pq input::-webkit-outer-spin-button,.pq input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pq input::placeholder{color:#b5bac1;font-weight:400}
+.pq input:focus{box-shadow:0 0 0 2px var(--blue) inset;border-radius:8px}
+.pc.in .pq{background:var(--red-w)}.pc.in .pq input,.pc.in .pq button{color:var(--red)}
+.nohit{padding:56px 16px;text-align:center;color:var(--mute)}
+.nohit b{display:block;color:var(--sub);font-size:17px;margin-bottom:12px}
+#openList,#closeList{display:none}
 
 /* 선택된 상품 */
 .pick{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:var(--blue-w);align-items:center;gap:14px;flex-wrap:wrap}
@@ -120,11 +161,36 @@ button{cursor:pointer;border:0;background:none}
 .del svg{width:18px;height:18px}
 .empty{text-align:center;padding:36px 0 20px;color:var(--mute)}
 .empty b{display:block;color:var(--sub);font-size:17px;margin-bottom:4px}
-@media(max-width:520px){.item{flex-wrap:wrap}.item .t{flex:1 1 100%}.item .p{margin-right:auto}.card{padding:20px}}
+.side .item{flex-wrap:wrap;gap:8px 12px}.side .item .t{flex:1 1 100%}.side .item .p{margin-right:auto}.side .card{padding:18px}
+.side .item .n{white-space:normal}
 
 /* 미리보기 */
-.side{position:sticky;top:76px}
-@media(max-width:900px){.side{position:static}}
+.side{position:sticky;top:71px;max-height:calc(100dvh - 71px - 100px);overflow:auto;border-radius:var(--r);padding-bottom:4px;scrollbar-width:thin}
+@media(max-width:900px){
+  /* 폰: 미리보기와 담은 목록은 아래 '담은 목록' 버튼으로 열어요 */
+  .side{display:none;position:fixed;inset:0;z-index:35;max-height:none;border-radius:0;background:var(--bg);padding:14px 14px 120px}
+  body.list{overflow:hidden}
+  body.list .side{display:block}
+  #openList{display:block}
+  body.list #closeList{display:flex;align-items:center;justify-content:space-between;width:100%;height:44px;margin:0 0 10px;padding:0 4px;font-weight:700;font-size:18px}
+  .wrap{padding:4px 12px 24px}
+  .top-in{padding:10px 12px;gap:8px}.finder{top:60px}
+  .top h1{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top .chip{max-width:34vw;font-size:12.5px}
+  .dock .sum span{white-space:nowrap;font-size:13px}
+  .frow{gap:8px}.nat{padding:0 4px 0 8px}.nat span{display:none}.nat select{max-width:104px;font-size:14px}
+  .finder .field{padding:0 12px}
+  .cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:10px -12px 0;padding:0 12px 4px}
+  .cats::-webkit-scrollbar{display:none}
+  .dock{padding-left:12px;padding-right:12px}.dock-in{padding-left:14px;gap:8px}
+  .dock .btn.pri{padding:0 18px}.dock .btn{padding:0 14px}
+}
+@media(max-width:700px){
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pc{border-radius:12px;contain-intrinsic-size:auto 220px}
+  .pc .bd{padding:4px 8px 2px}.pc .px,.pc .cd:not(.no){display:none}.pc .nm2{font-size:12px;line-height:1.35}.pc .pp{font-size:13px}
+  .pq{margin:4px 6px 7px;height:34px}.pq button{width:30px}
+  .pc .tagn{top:5px;right:5px;font-size:9px;padding:4px 6px}.pc .tagd{font-size:10px;padding:4px 7px}
+}
 .stage{display:grid;place-items:center;padding:28px 16px;border-radius:16px;background:var(--fill);min-height:180px}
 #preview .label{box-shadow:0 2px 6px rgba(0,27,55,.08),0 10px 28px rgba(0,27,55,.10);border-radius:2px}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
@@ -135,7 +201,7 @@ button{cursor:pointer;border:0;background:none}
 
 /* 하단 고정 */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(rgba(244,243,241,0),var(--bg) 30%)}
-.dock-in{max-width:1120px;margin:auto;display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 10px 10px 22px;box-shadow:0 8px 30px rgba(0,27,55,.14)}
+.dock-in{max-width:1440px;margin:auto;display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:10px 10px 10px 22px;box-shadow:0 8px 30px rgba(0,27,55,.14)}
 .dock .sum{flex:1;font-size:15px;color:var(--sub)}
 .dock .sum b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
 .dock .btn.pri{height:54px;padding:0 28px;font-size:17px;border-radius:16px}#printBtn{background:var(--red)}#printBtn:hover{background:#9c252e}
@@ -226,18 +292,19 @@ body.office #bake{display:none}
 
 <div class="wrap">
 <main>
-  <section class="card">
-    <h2 class="h2">어떤 상품을 뽑을까요?</h2>
-    <p class="desc">상품명이나 바코드로 찾고, 수량을 정해 담아 주세요.</p>
+  <div class="finder" id="finder">
+    <div class="frow">
     <div class="search">
       <div class="field" id="field">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <label for="search" class="sr">상품명 또는 바코드</label>
-        <input id="search" autocomplete="off" placeholder="상품명 또는 바코드" role="combobox" aria-expanded="false" aria-controls="results" enterkeyhint="search">
+        <input id="search" autocomplete="off" placeholder="상품명 · 바코드 · SKU 검색" enterkeyhint="search">
         <button class="clearx" id="clearSearch" aria-label="지우기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <div id="results" role="listbox"></div>
     </div>
+    <label class="nat" id="natBox"><span>국가</span><select id="nat" aria-label="국가 선택"></select></label>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="카테고리"></div>
 
     <div class="pick" id="pick">
       <div class="t"><div class="n" id="pickName"></div><div class="c" id="pickSub"></div></div>
@@ -253,15 +320,13 @@ body.office #bake{display:none}
         <button class="btn pri" id="mAdd">담기</button>
       </div>
     </div>
-  </section>
-
-  <section class="card">
-    <div class="listhead"><h2 class="h2">인쇄할 라벨</h2><button class="btn ghost" id="clear" style="height:36px;padding:0 12px;font-size:15px">모두 지우기</button></div>
-    <ul class="items" id="list"></ul>
-  </section>
+    <div class="cnt" id="cnt"></div>
+  </div>
+  <div id="catalog"></div>
 </main>
 
-<aside class="side">
+<aside class="side" id="side">
+  <button type="button" id="closeList"><span>담은 목록</span><span aria-hidden="true">✕</span></button>
   <section class="card">
     <h2 class="h2" style="font-size:18px;margin-bottom:14px">미리보기</h2>
     <div class="stage"><div id="preview"></div></div>
@@ -269,11 +334,16 @@ body.office #bake{display:none}
     <div class="warn" id="warn"></div>
     <button class="btn weak" id="openSet2">라벨 설정</button>
   </section>
+  <section class="card">
+    <div class="listhead"><h2 class="h2" style="font-size:18px">인쇄할 라벨</h2><button class="btn ghost" id="clear" style="width:auto;margin:0;height:34px;padding:0 10px;font-size:14px">모두 지우기</button></div>
+    <ul class="items" id="list"></ul>
+  </section>
 </aside>
 </div>
 
 <div class="dock"><div class="dock-in">
   <div class="sum"><b id="count">0장</b><span id="countSub">담긴 상품이 없어요</span></div>
+  <button class="btn weak" id="openList">담은 목록</button>
   <button class="btn pri" id="printBtn">라벨 인쇄</button>
 </div></div>
 
@@ -434,7 +504,8 @@ const won=n=>Number(n).toLocaleString('ko-KR');
 const numOf=v=>{const n=parseFloat(String(v??'').replace(/[^\d.-]/g,''));return n>0?n:0};
 // 상품 시트의 한 줄 → 라벨에 쓰는 값
 const cell=(r,k)=>String(r[data.map[k]]??'').trim();
-const rowItem=(r,code)=>({code,name:cell(r,'n'),price:cell(r,'p'),nameEn:cell(r,'e'),usd:cell(r,'u')});
+const rowItem=(r,code)=>({code,name:cell(r,'n'),price:cell(r,'p'),nameEn:cell(r,'e'),usd:cell(r,'u'),sku:cell(r,'s'),cat:cell(r,'c')||'기타',
+  glob:/^(true|y|o|1|글로벌)$/i.test(cell(r,'g')),nat:cell(r,'t').split(/[,，、\/\n]/).map(t=>t.trim()).filter(Boolean),disc:/예정/.test(cell(r,'d'))?'단종예정':/단종/.test(cell(r,'d'))?'단종':''});
 // 예전에 담은 라벨에는 영문 이름 · 달러 가격이 없어서 상품 목록에서 찾아요
 function extra(it,k,m){if(it[k]!==undefined)return it[k];const r=IDX.get(it.code);return r?cell(r,m):''}
 const nameOf=it=>cfg.lang==='en'&&extra(it,'nameEn','e')||it.name;
@@ -537,7 +608,8 @@ function setData(rows,src){
   const headers=rows[0].map(h=>h.trim());
   const EN=/영문|영어|english/i,US=/\$|달러|usd/i;
   const e=guess(headers,EN,-1),u=guess(headers,US,-1),rest=headers.map((h,i)=>i===e||i===u?'':h);   // 영문 · 달러 열을 상품명 · 가격으로 잘못 고르지 않게
-  const map={b:guess(rest,/바코드|barcode|ean|코드/i,0),n:guess(rest,/상품명|품명|제품명|name|상품/i,1),p:guess(rest,/판매가|소비자가|가격|단가|price/i,2),e,u};
+  const map={b:guess(rest,/바코드|barcode|ean|코드/i,0),n:guess(rest,/상품명|품명|제품명|name|상품/i,1),p:guess(rest,/판매가|소비자가|가격|단가|price/i,2),e,u,
+    s:guess(rest,/^sku$/i,-1),c:guess(rest,/카테고리|분류|category/i,-1),g:guess(rest,/^글로벌$/,-1),t:guess(rest,/국가/,-1),d:guess(rest,/단종/,-1)};
   data={headers,rows:rows.slice(1),map,src,at:Date.now()};
   store.set('data',data);renderData();
 }
@@ -598,6 +670,7 @@ renderData=function(){
   if(data.src==='예시 데이터')$('dataStatus').textContent='예시 데이터';
   else $('dataStatus').textContent=`상품 ${data.rows.length}개 · ${data.src}`;
   $('colmap').style.display='block';
+  buildItems();
 };
 
 /* ---------- 인쇄 목록 ---------- */
@@ -606,7 +679,7 @@ function addItem(it,qty){
   const c=snap(),cj=JSON.stringify(c);
   const ex=queue.find(x=>x.code===it.code&&JSON.stringify(x.cfg)===cj);
   if(ex)ex.qty+=qty;else queue.push({...it,cfg:c,qty});
-  store.set('queue',queue);renderQueue();
+  store.set('queue',queue);renderQueue();syncCards(it.code);
 }
 // 예전에 담아 둔 라벨(설정 없음)은 지금 설정을 붙여서 고정해요
 for(const x of queue){const c=x.cfg?Object.assign({lang:'ko',rate:DEF.rate},x.cfg):cfg,o={};for(const k of ITEMK)o[k]=c[k];x.cfg=o}
@@ -620,7 +693,7 @@ function renderQueue(){
     <span class="p">${esc(withCfg(x,()=>priceText(x))||'')}</span>
     <div class="step sm"><button data-d="-1" aria-label="줄이기">−</button><input class="q" type="number" min="1" value="${x.qty}" inputmode="numeric" aria-label="수량"><button data-d="1" aria-label="늘리기">+</button></div>
     <button class="del" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('');
-  updateDock();
+  updateDock();syncCards();
   $('clear').style.visibility=queue.length?'visible':'hidden';
 }
 function updateDock(){
@@ -631,12 +704,77 @@ function updateDock(){
 }
 
 /* ---------- 검색 ---------- */
-let hits=[],hi=-1,picked=null;
+let hits=[],hi=-1,picked=null,ITEMS=[],CATS=[];
 // 띄어쓰기 · _ · - · 괄호 같은 기호는 없는 것으로 보고 글자와 숫자만 비교해요
 const norm=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
 const words=q=>String(q||'').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-function items(){
-  return data.rows.map(r=>{const c=normEAN(r[data.map.b]);return {code:c.ok?c.code:null,raw:String(r[data.map.b]||'').replace(/\D/g,''),...rowItem(r,c.ok?c.code:null)}}).filter(x=>x.name||x.code);
+/* 상품 카드: 도매몰처럼 카테고리로 묶고, NEW가 맨 위 · 나머지는 이름순이에요. 바코드가 없는 상품은 맨 뒤로 보내요 */
+const sel={cats:new Set()};
+const natKey=()=>store.get('nat','');
+// 사진: 오피스에서 버튼으로 열 때 새 상품 사진 번호와 신상품 날짜를 함께 받아 이 브라우저에 기억해요. 나머지는 도매몰 사진 폴더를 써요
+let MEDIA=store.get('media',{i:{},n:{}});
+const isNew=x=>{const t=Date.parse((MEDIA.n&&MEDIA.n[x.sku]||'')+'T00:00:00+09:00');return t>0&&Date.now()-t<30*864e5};
+const repoImg=s=>/^[\w-]+$/.test(s)?`https://phjstar3-crypto.github.io/wholesale-mall/images/${s}.jpg`:'';
+const imgOf=x=>{const id=MEDIA.i&&MEDIA.i[x.sku];return /^[\w-]{10,}$/.test(id||'')?`https://lh3.googleusercontent.com/d/${id}=w400`:repoImg(x.sku)};
+function buildItems(){
+  ITEMS=data.rows.map(r=>{const c=normEAN(r[data.map.b]);return {raw:String(r[data.map.b]||'').replace(/\D/g,''),...rowItem(r,c.ok?c.code:null)}}).filter(x=>x.name||x.code);
+  CATS=[...new Set(ITEMS.map(x=>x.cat))];
+  const o=new Map(CATS.map((c,i)=>[c,i])),nd=x=>isNew(x)?MEDIA.n[x.sku]:'';
+  ITEMS.sort((a,b)=>o.get(a.cat)-o.get(b.cat)||!a.code-!b.code||nd(b).localeCompare(nd(a))||a.name.localeCompare(b.name,'ko',{numeric:true}));
+  ITEMS.forEach((x,i)=>{x.i=i});
+  for(const c of [...sel.cats])if(!CATS.includes(c))sel.cats.delete(c);
+  renderNat();doSearch();
+}
+/* 국가: 도매몰과 같은 규칙이에요. '글로벌'은 모든 해외 국가, '글로벌 국가'는 적힌 나라에서만 보여요 */
+const HOME='대한민국',NATS=['대만','중국','홍콩','일본','미국','캐나다','영국','프랑스','독일','호주','싱가포르','말레이시아','인도네시아','태국','베트남','필리핀'];
+const inNat=(x,c)=>!c||(c===HOME?x.glob||!x.nat.length||x.nat.includes(HOME):x.glob||x.nat.includes(c));
+function renderNat(){
+  const has=ITEMS.some(x=>x.glob||x.nat.length),all=[HOME,...NATS,...new Set(ITEMS.flatMap(x=>x.nat).filter(c=>c!==HOME&&!NATS.includes(c)))];
+  let v=natKey();if(v&&(!has||!all.includes(v)))v='';
+  $('natBox').style.display=has?'':'none';
+  $('nat').innerHTML=`<option value="">전체 국가</option>`+all.map(c=>`<option value="${esc(c)}">${esc(c)} (${ITEMS.filter(x=>inNat(x,c)).length})</option>`).join('');
+  $('nat').value=v;$('natBox').classList.toggle('on',!!v);
+}
+function renderCats(){
+  const L=ITEMS.filter(x=>inNat(x,$('nat').value)),n={},nw=new Set();
+  for(const x of L){n[x.cat]=(n[x.cat]||0)+1;if(isNew(x))nw.add(x.cat)}
+  const b=(c,t,k,on)=>`<button type="button" data-c="${esc(c)}" aria-pressed="${on}">${esc(t)}<span class="n">${k}</span>${nw.has(c)?'<span class="new">NEW</span>':''}</button>`;
+  const el=$('cats'),left=el.scrollLeft;
+  el.innerHTML=b('','전체',L.length,!sel.cats.size)+CATS.filter(c=>n[c]||sel.cats.has(c)).map(c=>b(c,c,n[c]||0,sel.cats.has(c))).join('');
+  el.style.display=CATS.length>1?'':'none';el.scrollLeft=left;
+}
+function splitName(x){
+  const i=x.name.indexOf('_');
+  return i>0?[x.name.slice(0,i),x.name.slice(i+1).replace(/_/g,' · ')]:[x.cat.replace(/\s*\([^)]*\)\s*$/,''),x.name];
+}
+const qtyOf=c=>c?queue.reduce((a,x)=>a+(x.code===c?x.qty:0),0):0;
+function cardHTML(x,q){
+  const [px,nm]=splitName(x),src=imgOf(x),n=qtyOf(x.code);
+  return `<article class="pc${n?' in':''}${x===hits[hi]&&q?' hi':''}" data-i="${x.i}">
+    <button type="button" class="ph" data-see aria-label="${esc(x.name)} 라벨 미리보기">${src?`<img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}</button>${isNew(x)?'<span class="new tagn">NEW</span>':''}${x.disc?`<span class="tagd">${x.disc}</span>`:''}
+    <div class="bd"><div class="px">${hl(px,q)}</div><div class="nm2">${hl(nm||'이름 없음',q)}</div>
+    ${x.code?`<div class="cd">${esc(x.code)}</div>`:`<div class="cd no">${x.raw?'바코드 확인 필요':'바코드 없음'}</div>`}<div class="pp">${esc(priceText(x))}</div></div>
+    <div class="pq"><button type="button" data-d="-1" aria-label="빼기"${n?'':' disabled'}>−</button><input type="number" min="0" inputmode="numeric" placeholder="0" value="${n||''}" aria-label="${esc(x.name)} 수량"${x.code?'':' disabled'}><button type="button" data-d="1" aria-label="더하기"${x.code?'':' disabled'}>+</button></div>
+  </article>`;
+}
+function syncCards(){
+  for(const el of document.querySelectorAll('#catalog .pc')){
+    const x=ITEMS[+el.dataset.i],n=x?qtyOf(x.code):0,inp=el.querySelector('input');
+    el.classList.toggle('in',n>0);if(document.activeElement!==inp||(+inp.value||0)!==n)inp.value=n||'';
+    el.querySelector('[data-d="-1"]').disabled=!n;
+  }
+}
+// 카드에서 수량을 바꾸면 '지금 라벨 설정'으로 담아요. 뺄 때는 지금 설정으로 담은 것부터 빼고, 모자라면 나중에 담은 것부터 빼요
+function setCardQty(x,n){
+  if(!x.code)return;
+  n=Math.max(0,Math.min(9999,Math.floor(+n||0)));
+  let d=n-qtyOf(x.code);
+  if(d>0){addItem({code:x.code,name:x.name,price:x.price,nameEn:x.nameEn,usd:x.usd},d);showPreview(queue.find(y=>y.code===x.code&&JSON.stringify(y.cfg)===JSON.stringify(snap())))}
+  else if(d<0){
+    const cj=JSON.stringify(snap()),L=queue.filter(y=>y.code===x.code).reverse().sort((a,b)=>(JSON.stringify(b.cfg)===cj)-(JSON.stringify(a.cfg)===cj));
+    for(const y of L){const k=Math.min(y.qty,-d);y.qty-=k;d+=k;if(!d)break}
+    queue=queue.filter(y=>y.qty>0);store.set('queue',queue);renderQueue();
+  }
 }
 function hl(name,q){
   // 기호를 뺀 글자의 원래 자리를 기억해 두고, 찾은 글자만 칠해요
@@ -658,27 +796,40 @@ function rank(name,nq,ws){
 function doSearch(){
   const q=$('search').value.trim();
   $('field').classList.toggle('has',!!q);
-  if(!q){closeRes();return}
+  const nat=$('nat').value,pool=ITEMS.filter(x=>inNat(x,nat)&&(!sel.cats.size||sel.cats.has(x.cat)));
+  renderCats();
+  if(!q){hits=pool;hi=-1;renderCards('');return}
   const nq=norm(q),ws=words(q),dq=q.replace(/\D/g,'');
-  hits=items().map(x=>{
+  const find=L=>L.map(x=>{
     let k=rank(x.name,nq,ws);
     if(k<0){const e=rank(x.nameEn,nq,ws);if(e>=0)k=2000+e}
     if(k<0&&dq.length>=3&&dq===q.replace(/\s/g,'')&&x.raw.includes(dq))k=5000;
+    if(k<0&&nq.length>=3&&norm(x.sku).includes(nq))k=6000;
     return [k,x];
-  }).filter(a=>a[0]>=0).sort((a,b)=>a[0]-b[0]).slice(0,30).map(a=>a[1]);
-  hi=hits.length?0:-1;renderRes(q);
+  }).filter(a=>a[0]>=0).sort((a,b)=>!a[1].code-!b[1].code||a[0]-b[0]).map(a=>a[1]);
+  hits=find(pool);hi=hits.length?0:-1;
+  renderCards(q,hits.length?0:find(ITEMS).length);
 }
-function renderRes(q){
-  const r=$('results');
-  r.innerHTML=hits.length?hits.map((x,i)=>`<div class="opt${i===hi?' on':''}" role="option" data-i="${i}"><div class="t"><div class="n">${hl(x.name||'이름 없음',q)}</div><div class="c">${esc(x.code||x.raw+' · 바코드 확인 필요')}${x.nameEn?' · '+hl(x.nameEn,q):''}</div></div><span class="p">${esc(priceText(x))}</span></div>`).join('')
-    :`<div class="opt none">‘${esc(q)}’에 맞는 상품이 없어요</div>`;
-  r.classList.add('open');$('search').setAttribute('aria-expanded','true');
-  const on=r.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+function renderCards(q,more){
+  const nat=$('nat').value,narrow=nat||sel.cats.size;
+  $('cnt').innerHTML=`<span>${hits.length}개 상품</span>`+(nat&&nat!==HOME&&(cfg.lang!=='en'||cfg.pfmt!=='usd')?`<button type="button" id="toEn">라벨도 영문 · 달러로 바꾸기</button>`:'')+(narrow||q?`<button type="button" data-reset>전체 보기</button>`:'');
+  if(!hits.length){
+    $('catalog').innerHTML=`<div class="nohit"><b>${q?`‘${esc(q)}’에 맞는 상품이 없어요`:'조건에 맞는 상품이 없어요'}</b>${more?`<button type="button" class="btn weak" data-wide>전체 상품에서 ${more}개 찾았어요 · 보기</button>`:'카테고리를 눌러 사진으로 찾아보세요'}</div>`;return;
+  }
+  if(q){$('catalog').innerHTML=`<section class="grp"><h2>검색 결과<span>${hits.length}</span></h2><div class="grid">${hits.map(x=>cardHTML(x,q)).join('')}</div></section>`;return}
+  const g=new Map();for(const x of hits){if(!g.has(x.cat))g.set(x.cat,[]);g.get(x.cat).push(x)}
+  $('catalog').innerHTML=[...g].map(([c,L])=>`<section class="grp"><h2>${esc(c)}<span>${L.length}</span></h2><div class="grid">${L.map(x=>cardHTML(x,'')).join('')}</div></section>`).join('');
 }
-function closeRes(){$('results').classList.remove('open');$('search').setAttribute('aria-expanded','false')}
+// 카테고리 · 국가 · 검색을 바꾸면 목록 맨 위부터 보여요
+function toTop(){if(window.scrollY>0)window.scrollTo(0,0)}
+function moveHi(d){
+  if(!hits.length)return;hi=Math.max(0,Math.min(hits.length-1,hi+d));
+  document.querySelectorAll('#catalog .pc.hi').forEach(e=>e.classList.remove('hi'));
+  const el=document.querySelector(`#catalog .pc[data-i="${hits[hi].i}"]`);if(el){el.classList.add('hi');el.scrollIntoView({block:'center'})}
+}
+
 function hidePanels(){$('pick').classList.remove('show');$('manual').classList.remove('show')}
 function pick(x){
-  closeRes();
   if(!x.code){say(`‘${x.name}’의 바코드가 올바르지 않아요. 시트를 확인해 주세요.`,'err');return}
   picked=x;hidePanels();
   $('pickName').textContent=x.name||'이름 없음';
@@ -688,21 +839,20 @@ function pick(x){
 }
 function enterSearch(){
   const q=$('search').value.trim();if(!q)return;
-  const open=$('results').classList.contains('open');
   const digits=q.replace(/[\s-]/g,'');
   if(/^\d{12,13}$/.test(digits)){
     const n=normEAN(digits);
     if(!n.ok){say(n.why,'err');return}
     const r=IDX.get(n.code);
     if(r){pick(rowItem(r,n.code));return}
-    closeRes();hidePanels();picked=null;
+    hidePanels();picked=null;
     $('mCode').textContent=n.code;$('manual').dataset.code=n.code;$('manual').classList.add('show');
     $('mName').value='';$('mPrice').value='';$('mName').focus();return;
   }
-  if(open&&hi>=0)pick(hits[hi]);
+  if(hi>=0)pick(hits[hi]);
 }
 function resetSearch(){
-  picked=null;hidePanels();$('search').value='';$('field').classList.remove('has');closeRes();$('search').focus();
+  picked=null;hidePanels();$('search').value='';doSearch();$('search').focus();
 }
 function commit(){
   if(!picked){enterSearch();return}
@@ -827,8 +977,11 @@ function saveCfg(){
   cfg.lines=+$('lines').value||1;cfg.pfmt=$('pfmt').value;cfg.layout=$('layout').value;cfg.bstyle=$('bstyle').value;
   cfg.lang=$('lang').value==='en'?'en':'ko';if(!(cfg.rate>0))cfg.rate=DEF.rate;
   cfg.showName=$('showName').checked;cfg.showDigits=$('showDigits').checked;
-  store.set('cfg',cfg);syncUI();renderQueue();showPreview();
+  store.set('cfg',cfg);syncUI();renderQueue();showPreview();repaint();
 }
+let cardCfg='';
+// 가격 표기 · 언어가 바뀌면 카드의 가격과 '영문 · 달러' 버튼도 맞춰요
+function repaint(){const k=[cfg.pfmt,cfg.lang,cfg.rate].join();if(k!==cardCfg){cardCfg=k;if(ITEMS.length)doSearch()}}
 function checkStore(){
   let ok=false;
   try{localStorage.setItem('bcl_t','1');ok=localStorage.getItem('bcl_t')==='1';localStorage.removeItem('bcl_t')}catch(e){}
@@ -852,17 +1005,42 @@ function openSet(focusData){
 function closeSet(){document.body.classList.remove('set');$('sheet').setAttribute('aria-hidden','true');showPreview();$('search').focus()}
 
 /* ---------- 이벤트 ---------- */
-$('search').addEventListener('input',()=>{picked=null;hidePanels();doSearch()});
-$('search').addEventListener('focus',()=>{if($('search').value.trim()&&!picked)doSearch()});
-$('search').addEventListener('blur',()=>setTimeout(closeRes,150));
-$('search').addEventListener('keydown',e=>{
-  const open=$('results').classList.contains('open');
-  if(e.key==='ArrowDown'&&hits.length){e.preventDefault();if(!open)doSearch();else{hi=Math.min(hits.length-1,hi+1);renderRes($('search').value.trim())}}
-  else if(e.key==='ArrowUp'&&open){e.preventDefault();hi=Math.max(0,hi-1);renderRes($('search').value.trim())}
-  else if(e.key==='Enter'){e.preventDefault();enterSearch()}
-  else if(e.key==='Escape'){if(open)closeRes();else resetSearch()}
+$('search').addEventListener('input',()=>{picked=null;hidePanels();doSearch();toTop()});
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c;if(!c)sel.cats.clear();else if(sel.cats.has(c))sel.cats.delete(c);else sel.cats.add(c);doSearch();toTop()});
+$('nat').addEventListener('change',()=>{store.set('nat',$('nat').value);$('natBox').classList.toggle('on',!!$('nat').value);doSearch();toTop()});
+function wide(){sel.cats.clear();$('nat').value='';store.set('nat','');$('natBox').classList.remove('on')}
+$('cnt').addEventListener('click',e=>{
+  if(e.target.id==='toEn'){$('lang').value='en';$('pfmt').value='usd';saveCfg();say('앞으로 담는 라벨은 영문 상품명 · 달러 가격으로 나와요');return}
+  if(e.target.closest('[data-reset]')){wide();resetSearch();toTop()}
 });
-$('results').addEventListener('mousedown',e=>{const o=e.target.closest('.opt[data-i]');if(o){e.preventDefault();pick(hits[+o.dataset.i])}});
+$('catalog').addEventListener('click',e=>{
+  if(e.target.closest('[data-wide]')){wide();doSearch();return}
+  const el=e.target.closest('.pc');if(!el)return;const x=ITEMS[+el.dataset.i];
+  const d=+(e.target.dataset.d||0);
+  if(d)setCardQty(x,qtyOf(x.code)+d);
+  else if(e.target.closest('[data-see]')){if(!x.code){say(`‘${x.name}’은(는) 바코드가 없어서 라벨을 만들 수 없어요. 상품 시트를 확인해 주세요.`,'err');return}picked=null;hidePanels();document.body.classList.add('list');showPreview(x)}
+});
+$('catalog').addEventListener('change',e=>{const el=e.target.closest('.pc');if(el&&e.target.matches('input'))setCardQty(ITEMS[+el.dataset.i],e.target.value)});
+$('catalog').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();e.target.blur()}});
+$('catalog').addEventListener('focusin',e=>{if(e.target.matches('.pq input'))e.target.select()});
+// 드라이브 사진은 한꺼번에 부르면 가끔 거절돼서, 조금 쉬었다가 네 번까지 다시 불러요. 끝내 없으면 발바닥 그림으로 둬요
+$('catalog').addEventListener('error',e=>{
+  const m=e.target;if(m.tagName!=='IMG')return;
+  const id=(m.src.match(/\/d\/([\w-]+)|[?&]id=([\w-]+)/)||[]).slice(1).find(Boolean),k=+(m.dataset.f||0)+1;
+  if(!id||k>4){m.remove();return}
+  m.dataset.f=k;m.style.visibility='hidden';
+  setTimeout(()=>{m.src=k%2?`https://drive.google.com/thumbnail?id=${id}&sz=w400&t=${k}`:`https://lh3.googleusercontent.com/d/${id}=w${400+k}`},400*k+Math.random()*600);
+},true);
+$('catalog').addEventListener('load',e=>{if(e.target.tagName==='IMG')e.target.style.visibility=''},true);
+$('openList').addEventListener('click',()=>{document.body.classList.add('list');showPreview()});
+$('closeList').addEventListener('click',()=>document.body.classList.remove('list'));
+$('search').addEventListener('keydown',e=>{
+  const q=$('search').value.trim();
+  if(e.key==='ArrowDown'&&q){e.preventDefault();moveHi(1)}
+  else if(e.key==='ArrowUp'&&q){e.preventDefault();moveHi(-1)}
+  else if(e.key==='Enter'){e.preventDefault();enterSearch()}
+  else if(e.key==='Escape')resetSearch();
+});
 $('clearSearch').addEventListener('click',resetSearch);
 $('sqty').addEventListener('keydown',e=>{
   if(e.key==='Enter'){e.preventDefault();commit()}
@@ -910,7 +1088,7 @@ $('presets').addEventListener('click',e=>{const p=e.target.dataset.p;if(!p)retur
 document.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const v=e.target.dataset.v;if(v===undefined)return;$(s.dataset.for).value=v;saveCfg()}));
 for(const k of NUMS){$(k).addEventListener('change',saveCfg);if(k!=='w'&&k!=='h')$(k).addEventListener('input',()=>{if($(k).value!=='')saveCfg()})}
 $('showName').addEventListener('change',saveCfg);$('showDigits').addEventListener('change',saveCfg);
-$('reset').addEventListener('click',()=>{cfg=Object.assign({},DEF,BAKED&&BAKED.cfg||{});store.set('cfg',cfg);loadCfgUI();renderQueue();showPreview();say('기본값으로 되돌렸어요')});
+$('reset').addEventListener('click',()=>{cfg=Object.assign({},DEF,BAKED&&BAKED.cfg||{});store.set('cfg',cfg);loadCfgUI();renderQueue();showPreview();repaint();say('기본값으로 되돌렸어요')});
 $('bake').addEventListener('click',bake);
 $('load').addEventListener('click',loadSheet);
 $('url').addEventListener('keydown',e=>{if(e.key==='Enter')loadSheet()});
@@ -920,7 +1098,7 @@ $('csvFile').addEventListener('change',async e=>{
   if(t.includes('?')){const b=await f.arrayBuffer();t=new TextDecoder('euc-kr').decode(b)}
   try{setData(parseCSV(t),f.name);say(`상품 ${data.rows.length}개를 불러왔어요`)}catch(err){say(err.message,'err')}
 });
-for(const [id,k] of [['cB','b'],['cN','n'],['cP','p'],['cE','e'],['cU','u']])$(id).addEventListener('change',()=>{data.map[k]=+$(id).value;store.set('data',data);IDX=index()});
+for(const [id,k] of [['cB','b'],['cN','n'],['cP','p'],['cE','e'],['cU','u']])$(id).addEventListener('change',()=>{data.map[k]=+$(id).value;store.set('data',data);IDX=index();buildItems()});
 window.addEventListener('resize',()=>showPreview());
 
 /* ---------- 시작 ---------- */
@@ -928,9 +1106,9 @@ $('url').value=store.get('url',BAKED&&BAKED.url||'');
 // 삼묘 오피스: 재고 현황판의 상품(바코드·상품명·판매가)을 바로 써요
 function fromOffice(quiet){
   if(!INV)return false;
-  let rows=[];try{rows=INV.rows()||[]}catch(e){}
+  let rows=[];try{rows=INV.rows(true)||[]}catch(e){}
   if(!rows.length)return false;
-  data={headers:['바코드','상품명','판매가','상품명(영문)','판매가($)'],rows,map:{b:0,n:1,p:2,e:3,u:4},src:'재고 현황판',at:Date.now()};
+  data={headers:['바코드','상품명','판매가','상품명(영문)','판매가($)','SKU','카테고리','글로벌','글로벌 국가','단종'],rows,map:{b:0,n:1,p:2,e:3,u:4,s:5,c:6,g:7,t:8,d:9},src:'재고 현황판',at:Date.now()};
   renderData();if(!quiet)say(`재고 현황판 상품 ${rows.length}개를 불러왔어요`);return true;
 }
 window.samyoRefresh=()=>{if(data&&data.src==='재고 현황판'||!data||data.src==='예시 데이터')fromOffice(true)};
@@ -972,7 +1150,8 @@ async function masterLoad(loud){
       let s=m[2].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
       let u8=Uint8Array.from(atob(s),c=>c.charCodeAt(0));
       if(m[1]==='z')u8=new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-      const v=JSON.parse(new TextDecoder().decode(u8));if(Array.isArray(v)&&v.length)rows=v;
+      const v=JSON.parse(new TextDecoder().decode(u8)),L=Array.isArray(v)?v:v&&v.r;if(Array.isArray(L)&&L.length)rows=L;
+      if(v&&v.i){MEDIA={i:v.i||{},n:v.n||{}};store.set('media',MEDIA);buildItems()}
     }catch(e){}
     try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
   }
