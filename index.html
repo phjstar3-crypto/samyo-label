@@ -281,9 +281,20 @@ body.office #bake{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 /* 도매몰 주문 불러오기 */
-body.office #ordCard{display:none}
+body.office #ordCard,body.framed #ordCard{display:none}
 #ordBox .ohint{margin:0;color:var(--sub);font-size:14px}
-#ordBox .ohint a{display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:12px}
+#ordLogin{display:none}#ordLogin.on{display:block}
+#ordLogin p{margin:0 0 10px;color:var(--sub);font-size:14px}
+#ordLogin .oseg{display:flex;gap:4px;padding:4px;margin-bottom:10px;border-radius:12px;background:var(--fill)}
+#ordLogin .oseg button{flex:1;height:36px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub);white-space:nowrap}
+#ordLogin .oseg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,27,55,.12)}
+#ordLogin input{display:block;width:100%;height:46px;margin-top:8px;padding:0 14px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:16px;color:var(--ink);outline:none}
+#ordLogin input:focus{box-shadow:0 0 0 2px var(--blue) inset;background:#fff}
+#ordLogin [hidden]{display:none}
+#ordErr{margin:10px 0 0!important;color:var(--red)!important}#ordErr a{color:inherit;font-weight:700}
+#ordLogin .btn{margin-top:10px}#ordLogin .btn:disabled{opacity:.6}
+#ordWho{display:none;align-items:center;gap:8px;font-size:13px;color:var(--sub)}#ordWho.on{display:flex}
+#ordWho button{margin-left:auto;height:28px;padding:0 10px;border-radius:8px;background:var(--fill);color:var(--sub);font-size:12.5px;font-weight:600}
 #ordBox h3{display:flex;align-items:baseline;gap:8px;margin:14px 2px 2px;font-size:13.5px;font-weight:700}
 #ordBox h3 span{margin-left:auto;font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap}
 .orow{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 8px;border-radius:12px}
@@ -362,6 +373,16 @@ body.office #ordCard{display:none}
   </section>
   <section class="card" id="ordCard">
     <div class="listhead"><h2 class="h2" style="font-size:18px">도매몰 주문 불러오기</h2><button class="btn ghost" id="ordLoad" style="width:auto;margin:0;height:34px;padding:0 10px;font-size:14px">새로고침</button></div>
+    <div id="ordWho"><span id="ordName"></span><button type="button" id="ordBye">로그아웃</button></div>
+    <form id="ordLogin" novalidate>
+      <p id="ordMsg">로그인하면 도매몰에 들어온 주문이 여기에 떠요.</p>
+      <div class="oseg" role="group" aria-label="로그인 방법"><button type="button" data-gm="staff" aria-pressed="true">직원</button><button type="button" data-gm="owner" aria-pressed="false">대표 관리자</button></div>
+      <input id="ordId" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="직원 메일 주소" aria-label="직원 메일 주소">
+      <input id="ordPw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
+      <input id="ordKey" type="password" autocomplete="off" placeholder="관리자 키" aria-label="관리자 키" hidden>
+      <p id="ordErr" role="alert" hidden></p>
+      <button type="submit" class="btn pri" id="ordGo">로그인</button>
+    </form>
     <div id="ordBox"></div>
   </section>
 </aside>
@@ -1032,31 +1053,81 @@ function openSet(focusData){
 function closeSet(){document.body.classList.remove('set');$('sheet').setAttribute('aria-hidden','true');showPreview();$('search').focus()}
 
 /* ---------- 도매몰 주문 불러오기 ---------- */
-// 도매몰 관리자 화면(admin.html)이 로그인된 채 열려 있으면, 그 화면이 주문 목록만 건네줘요 (관리자 키 · 연락처 · 주소는 받지 않아요)
-let ORDER=null,ORD={days:null,state:'',t:0};
-const OCH=!(window.parent!==window)&&'BroadcastChannel' in window?new BroadcastChannel('samyo-label-orders'):null;
-function askOrders(){
-  if(!OCH)return;
+// 두 가지 길: ① 이 화면에서 로그인 ② 같은 브라우저에 로그인된 도매몰 관리자 화면(admin.html)이 목록만 건네주기
+// 로그인은 이 탭에만 두고(sessionStorage), 탭을 닫으면 풀려요. 다른 사이트 안에 끼워 넣은 화면에서는 로그인 칸을 아예 숨겨요
+const FRAMED=window.parent!==window,MALL='../wholesale-mall/',OKEY='samyo-admin-key',OROLE='samyo-admin-role';
+if(FRAMED)document.body.classList.add('framed');
+let ORDER=null,ORD={days:null,state:'',t:0,key:'',role:null,mode:'staff'};
+if(!FRAMED)try{ORD.key=sessionStorage.getItem(OKEY)||'';ORD.role=JSON.parse(sessionStorage.getItem(OROLE)||'null')}catch(e){}
+const OCH=!FRAMED&&'BroadcastChannel' in window?new BroadcastChannel('samyo-label-orders'):null;
+let mallP=null;
+function mall(){
+  return mallP||(mallP=(async()=>{for(const f of ['config.js?v=20261223c','order-doc.js?v=20261224e','ships.js?v=20261224e','api.js?v=20261224a','label-orders.js?v=20261230b'])await loadJS(MALL+f)})().catch(()=>{mallP=null;throw new Error('도매몰에 연결하지 못했어요. 잠시 후 다시 눌러 주세요')}));
+}
+function gotOrders(days){
+  clearTimeout(ORD.t);ORD.state='ok';ORD.days=days;
+  if(ORDER){const o=allOrders().find(x=>x.id===ORDER.o.id);if(o&&JSON.stringify(o)!==JSON.stringify(ORDER.o)){ORDER.o=o;linkOrder();doSearch()}}
+  drawOrders();
+}
+function setKey(key,role){
+  ORD.key=key;ORD.role=role||null;
+  try{if(key)sessionStorage.setItem(OKEY,key);else sessionStorage.removeItem(OKEY);if(key&&role)sessionStorage.setItem(OROLE,JSON.stringify(role));else sessionStorage.removeItem(OROLE)}catch(e){}
+}
+function ordErr(t,link){const e=$('ordErr');e.hidden=!t;e.textContent=t||'';if(link){const a=document.createElement('a');a.href=MALL+'admin.html';a.target='_blank';a.rel='noopener';a.textContent=' 도매몰 관리자 화면 열기';e.append(a)}}
+async function askOrders(){
+  if(FRAMED)return;
   ORD.state='ask';drawOrders();clearTimeout(ORD.t);
-  ORD.t=setTimeout(()=>{if(ORD.state==='ask'){ORD.state='none';drawOrders()}},4000);
-  OCH.postMessage({type:'ask'});
+  if(ORD.key){
+    const key=ORD.key;
+    try{await mall();const L=await OrderAPI.adminOrders(key);if(ORD.key===key)gotOrders(LabelOrders.days(L))}
+    catch(e){
+      if(ORD.key!==key)return;
+      const temp=/먼저 새 비밀번호/.test(e.message);
+      if(temp||/관리자 키/.test(e.message)){setKey('');ORD.state='none';drawOrders();ordErr(temp?'임시 비밀번호예요. 새 비밀번호로 먼저 바꿔 주세요.':e.message,temp)}
+      else{ORD.state='err';drawOrders();say(e.message,'err')}
+    }
+    return;
+  }
+  ORD.t=setTimeout(()=>{if(ORD.state==='ask'){ORD.state='none';drawOrders()}},1200);
+  if(OCH)OCH.postMessage({type:'ask'});
 }
 if(OCH)OCH.onmessage=e=>{
-  const m=e.data;if(!m)return;
-  if(m.type==='ready'){askOrders();return}
-  if(m.type==='orders'&&Array.isArray(m.days)){
-    clearTimeout(ORD.t);ORD.state='ok';ORD.days=m.days;
-    if(ORDER){const o=allOrders().find(x=>x.id===ORDER.o.id);if(o&&JSON.stringify(o)!==JSON.stringify(ORDER.o)){ORDER.o=o;linkOrder();doSearch()}}
-    drawOrders();
-  }
+  const m=e.data;if(!m||ORD.key)return;
+  if(m.type==='ready')askOrders();
+  else if(m.type==='orders'&&Array.isArray(m.days))gotOrders(m.days);
 };
+async function ordLogin(){
+  const staff=ORD.mode==='staff',id=$('ordId').value.trim(),pw=$('ordPw').value,k=$('ordKey').value.trim(),b=$('ordGo');
+  if(b.disabled)return;
+  if(staff?!id||!pw:!k){ordErr(staff?'메일 주소와 비밀번호를 넣어 주세요':'관리자 키를 넣어 주세요');return}
+  b.disabled=true;b.textContent='로그인하는 중…';ordErr('');
+  try{
+    await mall();
+    let key=k,role=null;
+    if(staff){const r=await OrderAPI.staffLogin(id,pw);key=r.key;role=r.staff||{}}else await OrderAPI.verifyKey(k);
+    $('ordPw').value=$('ordKey').value='';
+    if(role&&role.mustChange){OrderAPI.staffLogout(key);ordErr('임시 비밀번호예요. 새 비밀번호로 먼저 바꿔 주세요.',true);return}
+    setKey(key,role&&{name:role.name||''});askOrders();
+  }catch(e){ordErr(e.message)}
+  finally{b.disabled=false;b.textContent='로그인'}
+}
+$('ordLogin').addEventListener('submit',e=>{e.preventDefault();ordLogin()});
+$('ordLogin').querySelector('.oseg').addEventListener('click',e=>{
+  const m=e.target.dataset.gm;if(!m)return;ORD.mode=m;ordErr('');
+  for(const b of document.querySelectorAll('#ordLogin [data-gm]'))b.setAttribute('aria-pressed',b.dataset.gm===m);
+  $('ordId').hidden=$('ordPw').hidden=m!=='staff';$('ordKey').hidden=m!=='owner';$(m==='staff'?'ordId':'ordKey').focus();
+});
+$('ordBye').addEventListener('click',()=>{
+  const k=ORD.key;setKey('');if(k.startsWith('staff:')&&window.OrderAPI)OrderAPI.staffLogout(k);
+  ORD.days=null;if(ORDER)closeOrder();askOrders();
+});
 const allOrders=()=>(ORD.days||[]).flatMap(d=>d.orders||[]);
 const OCLS=['new','ok','part','ship','req'];
 function drawOrders(){
-  const b=$('ordBox');$('ordLoad').style.visibility=ORD.state==='ask'?'hidden':'visible';
-  if(ORD.state==='none')b.innerHTML=`<p class="ohint">${ORD.days?'지금은 새로 불러오지 못했어요. 아래 목록은 조금 전 내용이에요. ':''}도매몰 관리자 화면이 로그인된 채로 열려 있어야 주문이 보여요. 열어서 로그인하면 여기에 저절로 떠요.<a class="btn weak" href="../wholesale-mall/admin.html" target="_blank" rel="noopener">도매몰 관리자 화면 열기</a></p>`;
-  else if(!ORD.days)b.innerHTML='<p class="ohint">주문을 불러오는 중…</p>';
-  else b.innerHTML='';
+  const b=$('ordBox'),need=!ORD.key&&ORD.state==='none';$('ordLoad').style.visibility=ORD.state==='ask'||need?'hidden':'visible';
+  $('ordLogin').classList.toggle('on',need);$('ordWho').classList.toggle('on',!!ORD.key);$('ordName').textContent=ORD.role?`직원 · ${ORD.role.name||''}`:'대표 관리자';
+  $('ordMsg').textContent=ORD.days?'다시 로그인하면 새로 불러와요. 아래 목록은 조금 전 내용이에요.':'로그인하면 도매몰에 들어온 주문이 여기에 떠요.';
+  b.innerHTML=ORD.days||need?'':ORD.state==='err'?'<p class="ohint">주문을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>':'<p class="ohint">주문을 불러오는 중…</p>';
   if(ORD.days&&!allOrders().length){b.innerHTML+='<p class="ohint">아직 들어온 주문이 없어요</p>';return}
   if(ORD.days)b.insertAdjacentHTML('beforeend',ORD.days.map(d=>`<h3>${esc(d.label)}<span>${esc(d.sum)}</span></h3>${(d.orders||[]).map(o=>`<button type="button" class="orow ${OCLS.includes(o.cls)?o.cls:''}" data-o="${esc(o.id)}" aria-pressed="${!!ORDER&&ORDER.o.id===o.id}"><span class="od" aria-hidden="true"></span><span class="ow"><b>${esc(o.company)}</b><small>${esc(o.time)} · ${esc(o.id)} · ${won(+o.kinds||0)}종 ${won(+o.qty||0)}개</small></span><span class="oa"><b>${esc(o.total)}</b><small>${esc(o.text)}</small></span></button>`).join('')}`).join(''));
 }
