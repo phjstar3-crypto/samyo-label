@@ -288,9 +288,10 @@ body.office #ordCard,body.framed #ordCard{display:none}
 #ordLogin .oseg{display:flex;gap:4px;padding:4px;margin-bottom:10px;border-radius:12px;background:var(--fill)}
 #ordLogin .oseg button{flex:1;height:36px;border-radius:9px;font-size:14px;font-weight:600;color:var(--sub);white-space:nowrap}
 #ordLogin .oseg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,27,55,.12)}
-#ordLogin input{display:block;width:100%;height:46px;margin-top:8px;padding:0 14px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:16px;color:var(--ink);outline:none}
-#ordLogin input:focus{box-shadow:0 0 0 2px var(--blue) inset;background:#fff}
-#ordLogin [hidden]{display:none}
+#ordLogin input:not([type=checkbox]){display:block;width:100%;height:46px;margin-top:8px;padding:0 14px;border:0;border-radius:12px;background:var(--fill);font:inherit;font-size:16px;color:var(--ink);outline:none}
+#ordLogin input:not([type=checkbox]):focus{box-shadow:0 0 0 2px var(--blue) inset;background:#fff}
+#ordLogin .osave{display:flex;align-items:center;gap:8px;width:max-content;margin-top:10px;font-size:14px;color:var(--sub);cursor:pointer}#ordLogin .osave input{width:18px;height:18px;margin:0;accent-color:var(--blue)}
+#ordLogin [hidden]{display:none!important}
 #ordErr{margin:10px 0 0!important;color:var(--red)!important}#ordErr a{color:inherit;font-weight:700}
 #ordLogin .btn{margin-top:10px}#ordLogin .btn:disabled{opacity:.6}
 #ordWho{display:none;align-items:center;gap:8px;font-size:13px;color:var(--sub)}#ordWho.on{display:flex}
@@ -380,6 +381,7 @@ body.office #ordCard,body.framed #ordCard{display:none}
       <input id="ordId" type="email" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="직원 메일 주소" aria-label="직원 메일 주소">
       <input id="ordPw" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호">
       <input id="ordKey" type="password" autocomplete="off" placeholder="관리자 키" aria-label="관리자 키" hidden>
+      <label class="osave" id="ordSaveBox"><input id="ordSave" type="checkbox">아이디 저장</label>
       <p id="ordErr" role="alert" hidden></p>
       <button type="submit" class="btn pri" id="ordGo">로그인</button>
     </form>
@@ -1106,6 +1108,7 @@ async function ordLogin(){
     let key=k,role=null;
     if(staff){const r=await OrderAPI.staffLogin(id,pw);key=r.key;role=r.staff||{}}else await OrderAPI.verifyKey(k);
     $('ordPw').value=$('ordKey').value='';
+    if(staff&&$('ordSave').checked)store.set('mallId',id);
     if(role&&role.mustChange){OrderAPI.staffLogout(key);ordErr('임시 비밀번호예요. 새 비밀번호로 먼저 바꿔 주세요.',true);return}
     setKey(key,role&&{name:role.name||''});askOrders();
   }catch(e){ordErr(e.message)}
@@ -1115,8 +1118,11 @@ $('ordLogin').addEventListener('submit',e=>{e.preventDefault();ordLogin()});
 $('ordLogin').querySelector('.oseg').addEventListener('click',e=>{
   const m=e.target.dataset.gm;if(!m)return;ORD.mode=m;ordErr('');
   for(const b of document.querySelectorAll('#ordLogin [data-gm]'))b.setAttribute('aria-pressed',b.dataset.gm===m);
-  $('ordId').hidden=$('ordPw').hidden=m!=='staff';$('ordKey').hidden=m!=='owner';$(m==='staff'?'ordId':'ordKey').focus();
+  $('ordId').hidden=$('ordPw').hidden=$('ordSaveBox').hidden=m!=='staff';$('ordKey').hidden=m!=='owner';$(m==='owner'?'ordKey':$('ordId').value?'ordPw':'ordId').focus();
 });
+// 아이디 저장: 직원 메일 주소만 이 브라우저에 기억해요 (비밀번호와 관리자 키는 저장하지 않아요)
+if(!FRAMED){const v=store.get('mallId','');if(typeof v==='string'&&v){$('ordId').value=v;$('ordSave').checked=true}}
+$('ordSave').addEventListener('change',e=>{if(!e.target.checked)try{localStorage.removeItem('bcl_mallId')}catch(x){}});
 $('ordBye').addEventListener('click',()=>{
   const k=ORD.key;setKey('');if(k.startsWith('staff:')&&window.OrderAPI)OrderAPI.staffLogout(k);
   ORD.days=null;if(ORDER)closeOrder();askOrders();
