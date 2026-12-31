@@ -304,7 +304,11 @@ body.office #ordCard,body.framed #ordCard{display:none}
 .orow .ow{flex:1;display:grid}.orow .oa{display:grid;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .orow b{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .orow small{font-size:12px;color:var(--mute)}.orow .oa small{color:var(--t);font-weight:600}
-.orow{--c:#d9d6d2;--t:var(--mute)}.orow.new{--c:#b92f38;--t:#b92f38}.orow.part{--c:#8b3fd1;--t:#8b3fd1}.orow.ship{--c:#1e4d76;--t:#1e4d76}.orow.req{--c:#e0a100;--t:#8f6500}
+.orow{--c:#d9d6d2;--t:var(--mute)}.orow.o-new{--c:#b92f38;--t:#b92f38}.orow.o-part{--c:#8b3fd1;--t:#8b3fd1}.orow.o-ship{--c:#1e4d76;--t:#1e4d76}.orow.o-req{--c:#e0a100;--t:#8f6500}
+/* 발송 완료한 주문은 흐리게 (올리거나 고른 줄은 또렷하게) */
+.orow+.orow{margin-top:4px}
+.orow.o-ship{background:#ecebe9}.orow.o-ship>*{opacity:.45}.orow.o-ship:hover{background:#e4e2df}
+.orow.o-ship[aria-pressed="true"]{background:var(--blue-w)}.orow.o-ship:hover>*,.orow.o-ship[aria-pressed="true"]>*{opacity:1}
 #obar{display:none;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 2px;padding:14px 16px;border-radius:var(--r-s);background:var(--blue-w)}
 #obar.on{display:flex}
 #obar .ot{flex:1 1 220px;display:grid}#obar .ot b{font-size:16px}#obar .ot span{font-size:13px;color:var(--sub)}
@@ -1135,7 +1139,7 @@ function drawOrders(){
   $('ordMsg').textContent=ORD.days?'다시 로그인하면 새로 불러와요. 아래 목록은 조금 전 내용이에요.':'로그인하면 도매몰에 들어온 주문이 여기에 떠요.';
   b.innerHTML=ORD.days||need?'':ORD.state==='err'?'<p class="ohint">주문을 불러오지 못했어요. 새로고침을 눌러 주세요.</p>':'<p class="ohint">주문을 불러오는 중…</p>';
   if(ORD.days&&!allOrders().length){b.innerHTML+='<p class="ohint">아직 들어온 주문이 없어요</p>';return}
-  if(ORD.days)b.insertAdjacentHTML('beforeend',ORD.days.map(d=>`<h3>${esc(d.label)}<span>${esc(d.sum)}</span></h3>${(d.orders||[]).map(o=>`<button type="button" class="orow ${OCLS.includes(o.cls)?o.cls:''}" data-o="${esc(o.id)}" aria-pressed="${!!ORDER&&ORDER.o.id===o.id}"><span class="od" aria-hidden="true"></span><span class="ow"><b>${esc(o.company)}</b><small>${esc(o.time)} · ${esc(o.id)} · ${won(+o.kinds||0)}종 ${won(+o.qty||0)}개</small></span><span class="oa"><b>${esc(o.total)}</b><small>${esc(o.text)}</small></span></button>`).join('')}`).join(''));
+  if(ORD.days)b.insertAdjacentHTML('beforeend',ORD.days.map(d=>`<h3>${esc(d.label)}<span>${esc(d.sum)}</span></h3>${(d.orders||[]).map(o=>`<button type="button" class="orow ${OCLS.includes(o.cls)?`o-${o.cls}`:''}" data-o="${esc(o.id)}" aria-pressed="${!!ORDER&&ORDER.o.id===o.id}"><span class="od" aria-hidden="true"></span><span class="ow"><b>${esc(o.company)}</b><small>${esc(o.time)} · ${esc(o.id)} · ${won(+o.kinds||0)}종 ${won(+o.qty||0)}개</small></span><span class="oa"><b>${esc(o.total)}</b><small>${esc(o.text)}</small></span></button>`).join('')}`).join(''));
 }
 // 주문한 상품을 SKU로 상품 시트와 이어요. 순서는 주문서와 같아요
 function linkOrder(){
